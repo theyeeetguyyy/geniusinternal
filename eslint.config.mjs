@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Ported quote engine (plain JS, covered by visual PDF checks)
+    "src/lib/quote/engine/**",
+    // Generated database types
+    "src/lib/supabase/database.types.ts",
   ]),
 ]);
 

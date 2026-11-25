@@ -1,0 +1,337 @@
+/**
+ * The starting point for every quote. A saved quote stores only its own
+ * values; missing keys are filled from here (and from the chosen template),
+ * so older quotes keep working when new fields are added.
+ *
+ * Copy rules (customer-facing): short sentences, plain words, no em dashes,
+ * never name another company. {tokens} are replaced with live figures.
+ */
+
+export type PageId =
+  | "cover" | "about" | "system" | "components" | "price" | "savings" | "journey" | "warranty" | "accept"
+  | "site" | "bom" | "compare" | "drawings";
+
+export const CORE_PAGES: PageId[] = ["cover", "about", "system", "components", "price", "savings", "journey", "warranty", "accept"];
+export const OPTIONAL_PAGES: PageId[] = ["site", "drawings", "bom", "compare"];
+
+export const PAGE_LABELS: Record<PageId, string> = {
+  cover: "Cover",
+  about: "About us",
+  system: "Your system (3D)",
+  components: "Components and brands",
+  price: "Price and payment",
+  savings: "Savings and payback",
+  journey: "Process and scope",
+  warranty: "Warranty and service",
+  accept: "Order and payment details",
+  site: "Site and design",
+  drawings: "Engineering drawings",
+  bom: "Full bill of materials",
+  compare: "How to compare quotes",
+};
+
+export type BomRow = { item: string; spec: string; make: string; qty: string; warranty?: string; logo?: string; productId?: string | null };
+export type PriceItem = { label: string; detail?: string; amount: number };
+export type Milestone = { label: string; detail?: string; pct: number };
+export type WarrantyRow = { label: string; years: number; by: string; self?: boolean };
+export type Step = { title: string; detail: string; days: string; owner: "us" | "you" | "discom" };
+
+export const DEFAULT_QUOTE = {
+  version: 2,
+  meta: {
+    number: "",
+    date: "",
+    validDays: 15,
+    status: "draft" as "draft" | "final",
+    preparedBy: "Dhirendra Bandil",
+    preparedRole: "Proprietor",
+    preparedPhone: "+91 98267 12299",
+    design: "bold" as "bold" | "clean" | "royal",
+    installDays: "3 to 4",
+  },
+  client: {
+    salutation: "Mr.",
+    name: "",
+    shortName: "",
+    phone: "",
+    email: "",
+    address: "",
+    city: "Indore",
+    consumerNo: "",
+    connection: "Single phase, LT domestic",
+    sanctionedLoad: "",
+    category: "Residential",
+    monthlyBill: 0,
+  },
+  site: {
+    building: "G+1 residence",
+    floors: 1,
+    roof: "RCC flat terrace",
+    latitude: 22.7196,
+    longitude: 75.8577,
+    azimuth: 180,
+    tilt: 15,
+    clearHeightFt: 8,
+    inverterLocation: "Ground floor, wall mounted",
+    discom: "MP West Discom (MPPKVVCL)",
+    roofWidth: 10,
+    roofDepth: 12,
+    shading: "Shadow-free from 9 am to 3 pm (confirmed at the site survey).",
+  },
+  system: {
+    type: "On-grid rooftop solar power plant",
+    module: {
+      productId: null as string | null,
+      brand: "Adani Solar",
+      model: "600 Wp N-type TOPCon bifacial (DCR)",
+      watt: 600,
+      count: 6,
+      technology: "N-type TOPCon, bifacial, dual glass",
+      cells: "144 half-cut N-type cells",
+      efficiency: 22.2,
+      lengthMm: 2382,
+      widthMm: 1134,
+      thicknessMm: 30,
+      weightKg: 33.4,
+      tempCoeff: -0.29,
+      bifaciality: 80,
+      degradationFirst: 1,
+      degradationAnnual: 0.4,
+      warrantyProduct: 12,
+      warrantyPerformance: 30,
+      certifications: "IEC 61215 · IEC 61730 · BIS · ALMM · DCR",
+    },
+    inverter: {
+      productId: null as string | null,
+      brand: "Havells",
+      model: "Enviro 3.6 kW single-phase on-grid",
+      kw: 3.6,
+      phase: "Single phase",
+      mppt: 2,
+      maxEfficiency: 97.6,
+      maxDcVoltage: 600,
+      protection: "IP65, anti-islanding, DC and AC surge protection",
+      monitoring: "Wi-Fi monitoring with mobile app",
+      warranty: 10,
+    },
+    structure: {
+      type: "Elevated hot-dip galvanised steel structure",
+      columns: "140 × 40 mm GI C-channel",
+      rafters: "80 × 40 mm GI C-channel",
+      purlins: "41 × 41 × 2 mm GI strut channel",
+      steel: "JSW, ISI marked",
+      coating: "Hot-dip galvanised",
+      foundation: "RCC pedestals with anchor bolts. No drilling into the roof.",
+      wind: "Designed for Indore wind loads as per IS 875 (Part 3)",
+      warranty: 10,
+      designLife: 25,
+    },
+    layout: { rowsPerTable: 2, maxColumnsPerTable: 7, arrangement: "front-back" as "front-back" | "side-by-side" },
+  },
+  bom: [
+    { item: "Solar panels", spec: "{watt} Wp N-type TOPCon bifacial, DCR, 144 half-cut cells", make: "Adani Solar", qty: "{count} nos", warranty: "12 yr product · 30 yr power", logo: "adani-solar" },
+    { item: "Grid-tie inverter", spec: "{inverterKw} kW on-grid, {mppt} MPPT, Wi-Fi monitoring, IP65", make: "Havells", qty: "1 no", warranty: "{inverterWarranty} years", logo: "havells" },
+    { item: "Mounting structure", spec: "Hot-dip galvanised steel, {clearHeight} ft clear height, RCC pedestals", make: "JSW, ISI marked", qty: "{kwp} kWp", warranty: "10 years" },
+    { item: "DC cable", spec: "4 sq mm copper solar cable, UV resistant (EN 50618)", make: "Polycab", qty: "As required", warranty: "", logo: "polycab" },
+    { item: "AC cable", spec: "Copper armoured cable, sized for the run", make: "Polycab", qty: "As required", warranty: "", logo: "polycab" },
+    { item: "DC and AC distribution boxes", spec: "Fuses, isolator, MCB, Type II surge protection, IP65", make: "Havells", qty: "1 set", warranty: "", logo: "havells" },
+    { item: "Earthing and lightning arrester", spec: "Chemical earthing, 3 pits. Spike type lightning arrester", make: "True Power", qty: "1 set", warranty: "" },
+    { item: "Net meter", spec: "Bi-directional meter as specified by the DISCOM", make: "DISCOM approved", qty: "1 no", warranty: "" },
+    { item: "Installation and commissioning", spec: "Transport, installation, testing, DISCOM liaison and subsidy filing", make: "Genius Solar", qty: "Turnkey", warranty: "5 years workmanship" },
+  ] as BomRow[],
+  energy: {
+    monthlyYield: [127, 127, 148, 139, 142, 113, 88, 85, 109, 131, 126, 124],
+    bifacialGain: 0,
+    tariff: 8,
+    escalation: 3,
+    exportRate: 3,
+    monthlyConsumption: 0,
+    years: 25,
+    emissionFactor: 0.71,
+  },
+  pricing: {
+    mode: "inclusive" as "inclusive" | "exclusive",
+    items: [
+      { label: "{kwp} kWp rooftop solar power plant, turnkey", detail: "Panels, inverter, elevated structure, cabling, protection, installation and commissioning", amount: 0 },
+      { label: "Net metering and DISCOM work", detail: "Application, inspection and paperwork", amount: 0 },
+      { label: "PM Surya Ghar subsidy filing", detail: "Portal registration and follow-up till credit", amount: 0 },
+      { label: "5 years free service", detail: "Visits, generation check, breakdown support", amount: 0 },
+    ] as PriceItem[],
+    discount: { label: "", amount: 0 },
+    gst: { supplyShare: 70, supplyRate: 5, serviceRate: 18 },
+    subsidy: {
+      enabled: true,
+      auto: true,
+      amount: 78000,
+      label: "PM Surya Ghar subsidy",
+      note: "Credited by the Government of India directly to your bank account after commissioning.",
+    },
+    included: [
+      "{clearHeight} ft elevated structure",
+      "Transport to site",
+      "Earthing and lightning arrester",
+      "Monitoring app setup",
+      "Net-meter paperwork",
+      "Subsidy filing",
+      "5 years free service",
+    ],
+  },
+  payment: {
+    milestones: [
+      { label: "Booking", detail: "With the signed order", pct: 20 },
+      { label: "Material dispatch", detail: "Before material leaves our store", pct: 70 },
+      { label: "Commissioning", detail: "After installation and testing", pct: 10 },
+    ] as Milestone[],
+    note: "Pay by UPI, NEFT, RTGS or cheque in favour of Genius Solar Services.",
+  },
+  finance: {
+    enabled: true,
+    downPaymentPct: 20,
+    rate: 9.5,
+    processingFeePct: 0,
+    tenures: [36, 60, 84],
+    note: "Indicative. The bank decides the final rate and approval. We help with the paperwork.",
+  },
+  documents: [
+    "Latest electricity bill",
+    "Aadhaar and PAN card",
+    "Property tax receipt or ownership proof",
+    "Cancelled cheque or passbook front page",
+    "Passport size photograph",
+  ],
+  warranty: [
+    { label: "Panel power output", years: 30, by: "Adani Solar · at least 87.4% in year 30" },
+    { label: "Panel product", years: 12, by: "Adani Solar · manufacturing defects" },
+    { label: "Inverter", years: 10, by: "Havells · repair or replacement" },
+    { label: "Mounting structure", years: 10, by: "Genius Solar · 25 year design life", self: true },
+    { label: "Installation work", years: 5, by: "Genius Solar · wiring, joints, leakage", self: true },
+    { label: "Free service", years: 5, by: "Genius Solar · visits and support", self: true },
+  ] as WarrantyRow[],
+  service: {
+    items: [
+      { t: "Maintenance visits", b: "Regular check of connections, earthing, bolts and the inverter." },
+      { t: "Generation check", b: "We watch your generation on the app and call you if it drops." },
+      { t: "Cleaning guidance", b: "We show your family the right way to clean the panels." },
+      { t: "One number for everything", b: "Call our Vijay Nagar office. Response within 48 hours." },
+      { t: "Warranty claims", b: "We file and follow up every claim with the manufacturer." },
+    ],
+    responseHours: 48,
+    exclusions: "Physical damage, changes by others, and natural events like flood, fire or earthquake are not covered.",
+  },
+  journey: [
+    { title: "Booking and site survey", detail: "Our engineer checks the roof, shadow and wiring path.", days: "Within 48 hours", owner: "us" },
+    { title: "Registration and approval", detail: "PM Surya Ghar portal and DISCOM feasibility. We file everything.", days: "1 to 2 weeks", owner: "discom" },
+    { title: "Material and installation", detail: "Structure, panels, inverter and wiring by our own team.", days: "{installDays} days", owner: "us" },
+    { title: "Inspection and net meter", detail: "DISCOM inspects and fits the net meter. We follow up.", days: "2 to 4 weeks", owner: "discom" },
+    { title: "Switch on", detail: "Commissioning, app setup and a handover session for your family.", days: "Same day", owner: "us" },
+    { title: "Subsidy in your account", detail: "We file the claim. The Government credits it to your bank.", days: "About 30 days", owner: "discom" },
+  ] as Step[],
+  scope: {
+    ours: [
+      "Site survey, shadow check and design",
+      "All material as per this proposal",
+      "Transport, installation, testing and commissioning",
+      "PM Surya Ghar registration, DISCOM and net-meter paperwork",
+      "Subsidy claim and follow-up till credit",
+      "Handover training and 5 years free service",
+    ],
+    client: [
+      "Roof access during installation and service visits",
+      "Water and electricity during installation",
+      "Safe place to keep material for a few days",
+      "Wi-Fi at the inverter location",
+      "Load increase or name change, if the DISCOM asks for it",
+    ],
+    exclusions: ["DISCOM fees (meter testing, load enhancement)", "Civil or waterproofing work beyond the pedestals", "Battery backup (not part of an on-grid system)"],
+  },
+  terms: [
+    "Prices are valid for {validDays} days from the date of this proposal.",
+    "Payment as per the stages in this proposal. GST as applicable at billing.",
+    "Subsidy amount and timing are as per MNRE guidelines on the commissioning date.",
+    "Subsidy documents are uploaded after full payment and completion.",
+    "Timelines depend on DISCOM approvals and site readiness.",
+    "Product warranties are as per the manufacturer's terms. We handle all claims.",
+    "Changes requested after design approval are charged separately.",
+    "Subject to Indore jurisdiction.",
+  ],
+  compare: [
+    { q: "Are the panel brand, model and technology written clearly?", a: "Yes. {moduleBrand} {watt} Wp N-type TOPCon bifacial, DCR.", show: true },
+    { q: "Is one inverter brand fixed, or is it 'or equivalent'?", a: "Fixed: {inverterBrand} {inverterKw} kW.", show: true },
+    { q: "What will the structure stand on?", a: "RCC pedestals. No drilling into your roof.", show: true },
+    { q: "Who handles the subsidy and net metering?", a: "We do, from registration till the subsidy reaches your account.", show: true },
+    { q: "Where is the service team?", a: "Our own team in Vijay Nagar, Indore. You can call the proprietor directly.", show: true },
+  ],
+  copy: {
+    cover: { kicker: "Rooftop Solar Proposal", title: "Your *{kwp} kWp* solar power plant" },
+    about: { title: "Indore's rooftop solar *specialists*", lead: "Our own engineers, our own installation team and one phone number for the life of your plant." },
+    note: {
+      body: "Thank you for considering solar with us. This proposal is designed for your roof, and every number is worked out for Indore's sunlight. If anything is unclear, call me directly.",
+    },
+    system: { title: "Your *system*", lead: "Designed for your roof in {city}. This is how it will look on your building." },
+    components: { title: "What goes on *your roof*", lead: "Named brands and exact models. Nothing is left as 'or equivalent'." },
+    price: { title: "Your *investment*", lead: "One clear price with GST. The subsidy comes from the Government straight to your bank account." },
+    savings: { title: "What it *saves* you", lead: "About {annual} units a year from your roof. Your bill drops from the first month." },
+    journey: { title: "From booking to *switch-on*", lead: "Installation takes {installDays} days. We handle every form, visit and follow-up." },
+    warranty: { title: "Warranty and *service*", lead: "Manufacturer warranties plus our own. We file every claim for you." },
+    accept: { title: "Let's get *started*", lead: "Sign the order, pay the booking amount, and our engineer visits within 48 hours." },
+    site: { title: "Site and *design*", lead: "The system is designed on these details. We confirm them again at the site survey." },
+    drawings: { title: "Engineering *drawings*", lead: "Structure, wiring and protection as designed for your site." },
+    bom: { title: "Bill of *materials*", lead: "Complete list of material with make and specification." },
+    compare: { title: "Points to check in *any* quotation", lead: "Before you decide, check these points in every quotation you have." },
+    tagline: "Let the Sun pay your *Bills!*",
+  },
+  photos: {
+    cover: "elevated-array-terrace.jpg",
+    about: ["team-under-array.jpg", "handover-ceremony.jpg", "crew-rooftop.jpg"],
+    structure: "hdg-column.jpg",
+    inverter: "havells-inverter.jpg",
+  },
+  pages: [
+    ...CORE_PAGES.map((id) => ({ id, on: true })),
+    ...OPTIONAL_PAGES.map((id) => ({ id, on: false })),
+  ] as { id: PageId; on: boolean; design?: "bold" | "clean" | "royal" }[],
+};
+
+export type QuoteData = typeof DEFAULT_QUOTE;
+
+/** Deep-merge: objects merge key by key; arrays and scalars from `over` win. */
+export function mergeQuote<T>(base: T, over: unknown): T {
+  if (Array.isArray(base)) return (Array.isArray(over) ? over : structuredClone(base)) as T;
+  if (base && typeof base === "object") {
+    const src = over && typeof over === "object" && !Array.isArray(over) ? (over as Record<string, unknown>) : {};
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(base as Record<string, unknown>)) {
+      out[k] = k in src ? mergeQuote((base as Record<string, unknown>)[k], src[k]) : structuredClone((base as Record<string, unknown>)[k]);
+    }
+    for (const k of Object.keys(src)) if (!(k in out)) out[k] = src[k];
+    return out as T;
+  }
+  return (over === undefined || over === null ? base : over) as T;
+}
+
+/** Template overrides first, then the quote's own values. */
+export function resolveQuote(templateData: unknown, quoteData: unknown): QuoteData {
+  const withTemplate = mergeQuote(DEFAULT_QUOTE, templateData ?? {});
+  const q = mergeQuote(withTemplate, quoteData ?? {});
+  // Pages: keep the saved order, add any new page ids at the end.
+  const known = new Set(q.pages.map((p) => p.id));
+  for (const id of [...CORE_PAGES, ...OPTIONAL_PAGES]) if (!known.has(id)) q.pages.push({ id, on: CORE_PAGES.includes(id) });
+  q.pages = q.pages.filter((p) => p.id in PAGE_LABELS);
+  return q;
+}
+
+/** PM Surya Ghar residential subsidy: ₹30,000/kW for 2 kW, ₹18,000 for the 3rd kW, max ₹78,000. */
+export function residentialSubsidy(kwp: number, rules?: { slabs: { uptoKw: number; perKw: number }[]; cap: number }) {
+  const r = rules ?? { slabs: [{ uptoKw: 2, perKw: 30000 }, { uptoKw: 3, perKw: 18000 }], cap: 78000 };
+  let left = kwp;
+  let prev = 0;
+  let total = 0;
+  for (const s of r.slabs) {
+    const band = Math.max(0, Math.min(left, s.uptoKw - prev));
+    total += band * s.perKw;
+    left -= band;
+    prev = s.uptoKw;
+    if (left <= 0) break;
+  }
+  return Math.min(r.cap, Math.round(total));
+}
