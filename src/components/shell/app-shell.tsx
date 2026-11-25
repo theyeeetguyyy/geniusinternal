@@ -6,6 +6,7 @@ import { signOut } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CallSheetHost } from "@/components/calls/call-sheet";
 import { AccessProvider, useAccessQuery } from "@/lib/access";
 import { AppSidebar } from "./app-sidebar";
 import { CommandMenu } from "./command-menu";
@@ -49,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <CommandMenu />
         <KeyboardShortcuts />
         <RealtimeNotifications />
+        <CallSheetHost />
       </SidebarProvider>
     </AccessProvider>
   );

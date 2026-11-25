@@ -560,7 +560,7 @@ export type Database = {
           search?: string | null
           segment?: string
           source_id?: string | null
-          stage_id: string
+          stage_id?: string
           status?: string
           tags?: string[]
           temperature?: string | null
@@ -2158,11 +2158,13 @@ export type Database = {
           user_id: string
         }[]
       }
+      check_lead_phone: { Args: { p_phone: string }; Returns: Json }
       convert_quote_to_project: {
         Args: { p_mark_won?: boolean; p_quote_id: string }
         Returns: string
       }
       dashboard_kpis: { Args: { p_from: string; p_to: string }; Returns: Json }
+      default_lead_stage: { Args: never; Returns: string }
       has_perm: { Args: { perm: string }; Returns: boolean }
       is_active: { Args: never; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
