@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CallSheetHost } from "@/components/calls/call-sheet";
+import { ConfirmHost } from "@/components/confirm";
 import { AccessProvider, useAccessQuery } from "@/lib/access";
 import { AppSidebar } from "./app-sidebar";
 import { CommandMenu } from "./command-menu";
@@ -44,13 +45,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         <SidebarInset className="min-w-0">
           <Topbar />
-          <main className="flex-1 px-4 pt-4 pb-24 sm:px-6 lg:px-8 lg:pb-10">{children}</main>
+          <main className="flex-1 px-4 pt-3 pb-24 sm:px-5 lg:px-6 lg:pb-8">{children}</main>
         </SidebarInset>
         <MobileNav />
         <CommandMenu />
         <KeyboardShortcuts />
         <RealtimeNotifications />
         <CallSheetHost />
+        <ConfirmHost />
       </SidebarProvider>
     </AccessProvider>
   );

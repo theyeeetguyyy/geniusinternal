@@ -24,6 +24,18 @@ export function useCatalogue() {
   });
 }
 
+/** Every product including switched-off ones (inventory management). */
+export function useAllProducts() {
+  return useQuery({
+    queryKey: ["inventory", "products-all"],
+    queryFn: async () => {
+      const { data, error } = await supabaseBrowser().from("products").select("*, category:product_categories(name, kind)").order("name");
+      if (error) throw error;
+      return data as unknown as Product[];
+    },
+  });
+}
+
 export const byKind = (list: Product[] | undefined, kind: string) => (list ?? []).filter((p) => p.category?.kind === kind);
 
 type Specs = Record<string, unknown>;

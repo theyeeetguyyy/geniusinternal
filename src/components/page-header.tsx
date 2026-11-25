@@ -14,10 +14,10 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={cn("mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <div className={cn("mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between", className)}>
       <div className="min-w-0">
-        <h1 className="truncate text-[22px] font-semibold tracking-[-0.03em] sm:text-2xl">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+        <h1 className="truncate text-xl font-semibold tracking-[-0.025em]">{title}</h1>
+        {description ? <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p> : null}
         {children}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
