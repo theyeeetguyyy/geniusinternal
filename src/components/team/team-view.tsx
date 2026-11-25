@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import { useAccess } from "@/lib/access";
 import { phoneDisplay, relative } from "@/lib/format";
 import { useSetting, type Targets } from "@/lib/queries/lookups";
@@ -95,6 +96,7 @@ export function TeamView() {
                     <span className="font-mono text-xs text-muted-foreground">{m.employee_code}</span>
                     {m.id === access.userId ? <span className="text-xs text-muted-foreground">(you)</span> : null}
                     {!m.active ? <ToneBadge color="red">Switched off</ToneBadge> : null}
+                    {m.active && m.takes_calls ? <ToneBadge color="green">Takes calls</ToneBadge> : null}
                   </div>
                   <p className="truncate text-sm text-muted-foreground">
                     {[m.designation, m.phone ? phoneDisplay(m.phone) : null, m.email && !m.email.startsWith("staff-") ? m.email : null]
@@ -314,6 +316,7 @@ function EditEmployee({ member, onClose }: { member: Member; onClose: () => void
     designation: member.designation ?? "",
     department: member.department ?? "",
     role_id: member.role_id ?? "",
+    takes_calls: member.takes_calls,
     callsPerDay: t.callsPerDay?.toString() ?? "",
     connectedPerDay: t.connectedPerDay?.toString() ?? "",
     quotesPerWeek: t.quotesPerWeek?.toString() ?? "",
@@ -334,6 +337,7 @@ function EditEmployee({ member, onClose }: { member: Member; onClose: () => void
         designation: form.designation.trim() || null,
         department: form.department.trim() || null,
         role_id: form.role_id || null,
+        takes_calls: form.takes_calls,
         targets,
       })
       .eq("id", member.id);
@@ -379,6 +383,13 @@ function EditEmployee({ member, onClose }: { member: Member; onClose: () => void
             </SelectContent>
           </Select>
         </div>
+        <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+          <span>
+            <span className="text-sm">Takes calls</span>
+            <span className="block text-[11px] text-muted-foreground">On for callers. Off for supervisors: no call queue, not judged on call targets.</span>
+          </span>
+          <Switch checked={form.takes_calls} onCheckedChange={(c) => setForm({ ...form, takes_calls: c })} />
+        </label>
         <div>
           <p className="eyebrow mb-1.5">Targets (empty = company default)</p>
           <div className="grid grid-cols-3 gap-2">

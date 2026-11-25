@@ -31,7 +31,7 @@ import { useAccess } from "@/lib/access";
 import { date, duration, inrShort, istToday, phoneDisplay, relative } from "@/lib/format";
 import { summarise } from "@/lib/insights";
 import { LIST_COLUMNS, type LeadRow } from "@/lib/queries/leads";
-import { useSetting, type Targets } from "@/lib/queries/lookups";
+import { usePeopleMap, useSetting, type Targets } from "@/lib/queries/lookups";
 import { useMyToday, usePerformance } from "@/lib/queries/my-day";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useNow } from "@/lib/use-now";
@@ -47,6 +47,8 @@ export function HomeView() {
   const access = useAccess();
   const now = useNow();
   const isLead = access.canAny("reports.view_team", "dashboard.company");
+  // Supervisors who do not take calls only need the team view.
+  const showToggle = isLead && access.profile.takes_calls;
   const [mode, setMode] = useState<"team" | "me">(isLead ? "team" : "me");
 
   return (
@@ -58,7 +60,7 @@ export function HomeView() {
             {greeting(new Date(now).getHours())}, {access.profile.full_name.split(" ")[0]}
           </h1>
         </div>
-        {isLead ? (
+        {showToggle ? (
           <ToggleGroup type="single" variant="outline" value={mode} onValueChange={(v) => v && setMode(v as "team" | "me")}>
             <ToggleGroupItem value="team" className="px-3">
               Company
@@ -210,8 +212,10 @@ function TeamHome() {
   });
   const alerts = useAlerts();
 
-  const rows = perf.data ?? [];
-  const summaries = rows.map((r) => ({ row: r, s: summarise(r, targets.data ?? {}, 1) }));
+  const { map: people } = usePeopleMap();
+  // Callers always; supervisors only if they did sales work themselves.
+  const rows = (perf.data ?? []).filter((r) => people.get(r.user_id)?.takes_calls !== false || Number(r.calls) > 0 || Number(r.quotes_sent) > 0);
+  const summaries = rows.map((r) => ({ row: r, s: summarise(r, targets.data ?? {}, 1, people.get(r.user_id)?.takes_calls !== false) }));
   const k = kpis.data ?? {};
   const callRate = k.calls ? Math.round((Number(k.calls_connected) / Number(k.calls)) * 100) : 0;
 
@@ -259,7 +263,7 @@ function TeamHome() {
             ))}
           </div>
         ) : summaries.length === 0 ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">Nobody in the team yet. Add employees in Team.</p>
+          <p className="p-6 text-center text-sm text-muted-foreground">No callers yet. Add your sales team in Team, then allot them leads.</p>
         ) : (
           <ul className="divide-y">
             {summaries

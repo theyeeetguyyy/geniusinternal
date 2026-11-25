@@ -17,7 +17,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAccess } from "@/lib/access";
 import { addDays, dateShort, duration, inrShort, istToday } from "@/lib/format";
 import { summarise, workingDays } from "@/lib/insights";
-import { useSetting, type Targets } from "@/lib/queries/lookups";
+import { usePeopleMap, useSetting, type Targets } from "@/lib/queries/lookups";
 import { usePerformance, type PerfRow } from "@/lib/queries/my-day";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -71,6 +71,7 @@ export function ReportsView() {
   const { from, to } = range(preset, custom);
   const perf = usePerformance(from, to);
   const targets = useSetting<Targets>("targets");
+  const { map: people } = usePeopleMap();
   const days = workingDays(from, to);
   const [sort, setSort] = useState<{ key: keyof PerfRow; dir: 1 | -1 }>({ key: "calls", dir: -1 });
 
@@ -161,7 +162,7 @@ export function ReportsView() {
                 <TableBody>
                   {rows.map((r) => {
                     const t = { ...targets.data, ...((r.targets as Targets | null) ?? {}) };
-                    const callTarget = (t.callsPerDay ?? 0) * days;
+                    const callTarget = people.get(r.user_id)?.takes_calls === false ? 0 : (t.callsPerDay ?? 0) * days;
                     return (
                       <TableRow key={r.user_id}>
                         <TableCell className="sticky left-0 z-10 bg-card">
@@ -200,7 +201,7 @@ export function ReportsView() {
 
           <section className="grid gap-3 md:grid-cols-2">
             {rows
-              .map((r) => ({ r, s: summarise(r, targets.data ?? {}, days) }))
+              .map((r) => ({ r, s: summarise(r, targets.data ?? {}, days, people.get(r.user_id)?.takes_calls !== false) }))
               .sort((a, b) => b.s.score - a.s.score)
               .map(({ r, s }) => (
                 <article key={r.user_id} className="rounded-xl border bg-card p-4 shadow-card">

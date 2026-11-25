@@ -20,7 +20,7 @@ const first = (name: string) => name.split(" ")[0] ?? name;
 /**
  * @param days how many working days the period covers (targets scale with it)
  */
-export function summarise(row: PerfRow, defaults: Targets, days: number): PersonSummary {
+export function summarise(row: PerfRow, defaults: Targets, days: number, takesCalls = true): PersonSummary {
   const t = { ...defaults, ...((row.targets as Targets | null) ?? {}) };
   const calls = n(row.calls);
   const connected = n(row.connected);
@@ -28,13 +28,14 @@ export function summarise(row: PerfRow, defaults: Targets, days: number): Person
   const overdue = n(row.tasks_overdue);
   const quotes = n(row.quotes_sent);
   const won = n(row.leads_won);
-  const callTarget = (t.callsPerDay ?? 0) * days;
+  // Supervisors are not judged on calls.
+  const callTarget = takesCalls ? (t.callsPerDay ?? 0) * days : 0;
   const notes: Note[] = [];
 
   // Headline sentence.
   const parts: string[] = [];
-  if (calls === 0 && n(row.notes) === 0 && n(row.whatsapp) === 0) {
-    parts.push(`${first(row.full_name)} has not logged any work yet`);
+  if (calls === 0 && n(row.notes) === 0 && n(row.whatsapp) === 0 && !quotes && !won) {
+    parts.push(takesCalls ? `${first(row.full_name)} has not logged any work yet` : `${first(row.full_name)}: no calls or quotes logged`);
   } else {
     parts.push(`${first(row.full_name)} made ${calls} call${calls === 1 ? "" : "s"}`);
     if (calls) parts.push(`${connected} picked up`);
@@ -58,7 +59,7 @@ export function summarise(row: PerfRow, defaults: Targets, days: number): Person
       text: `${calls} of ${callTarget} target calls (${pct}%).`,
     });
   }
-  if (days === 1 && row.first_activity_at) {
+  if (takesCalls && days === 1 && row.first_activity_at) {
     const h = new Date(row.first_activity_at).getHours();
     if (h >= 12) notes.push({ tone: "warn", text: `First call only at ${time(row.first_activity_at)}. Mornings are when people pick up.` });
   }
@@ -85,7 +86,7 @@ export function summarise(row: PerfRow, defaults: Targets, days: number): Person
   else if (overdue > 0) notes.push({ tone: "warn", text: `${overdue} follow-up${overdue === 1 ? "" : "s"} overdue.` });
   const reports = n(row.reports_submitted);
   const activeDays = n(row.active_days);
-  if (activeDays > 0 && reports < activeDays)
+  if (takesCalls && activeDays > 0 && reports < activeDays)
     notes.push({ tone: "info", text: `Daily report missing for ${activeDays - reports} working day${activeDays - reports === 1 ? "" : "s"}.` });
 
   // Score: higher = needs attention.
@@ -93,7 +94,7 @@ export function summarise(row: PerfRow, defaults: Targets, days: number): Person
   if (callTarget) score += Math.max(0, 1 - calls / callTarget) * 50;
   score += Math.min(overdue, 10) * 3;
   if (calls >= 10 && connected / calls < 0.35) score += 10;
-  if (calls === 0) score += 20;
+  if (calls === 0 && takesCalls) score += 20;
 
   return { sentence, notes, score: Math.round(Math.min(100, score)) };
 }

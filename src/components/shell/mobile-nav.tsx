@@ -1,19 +1,26 @@
 "use client";
 
-import { CalendarCheck, LayoutDashboard, Menu, PhoneCall, Users } from "lucide-react";
+import { CalendarCheck, FileText, LayoutDashboard, Menu, PhoneCall, Shuffle, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useSidebar } from "@/components/ui/sidebar";
+import { useAccess } from "@/lib/access";
 import { useMyCounts } from "@/lib/queries/counts";
 import { cn } from "@/lib/utils";
 import { isActive } from "./nav";
 
-const TABS = [
+const CALLER_TABS = [
   { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/queue", label: "Call", icon: PhoneCall },
   { href: "/leads", label: "Leads", icon: Users },
   { href: "/tasks", label: "Follow-ups", icon: CalendarCheck },
+];
+const SUPERVISOR_TABS = [
+  { href: "/", label: "Home", icon: LayoutDashboard },
+  { href: "/leads", label: "Leads", icon: Users },
+  { href: "/work", label: "Allot", icon: Shuffle },
+  { href: "/quotes", label: "Quotes", icon: FileText },
 ];
 
 /** Bottom tab bar on phones: thumb reach for the four things callers do all day. */
@@ -21,6 +28,8 @@ export function MobileNav() {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const counts = useMyCounts();
+  const access = useAccess();
+  const TABS = access.profile.takes_calls || !access.can("leads.assign") ? CALLER_TABS : SUPERVISOR_TABS;
 
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur md:hidden">

@@ -11,7 +11,7 @@ export type Stage = Tables<"pipeline_stages">;
 export type Outcome = Tables<"call_outcomes">;
 export type Source = Tables<"lead_sources">;
 export type LostReason = Tables<"lost_reasons">;
-export type PersonLite = Pick<Tables<"profiles">, "id" | "full_name" | "employee_code" | "avatar_url" | "active" | "role_id" | "phone" | "email" | "targets">;
+export type PersonLite = Pick<Tables<"profiles">, "id" | "full_name" | "employee_code" | "avatar_url" | "active" | "role_id" | "phone" | "email" | "targets" | "takes_calls">;
 
 export function useStages() {
   return useQuery({
@@ -69,7 +69,7 @@ export function usePeople() {
     queryFn: async () => {
       const { data, error } = await supabaseBrowser()
         .from("profiles")
-        .select("id, full_name, employee_code, avatar_url, active, role_id, phone, email, targets")
+        .select("id, full_name, employee_code, avatar_url, active, role_id, phone, email, targets, takes_calls")
         .order("full_name");
       if (error) throw error;
       return data as PersonLite[];

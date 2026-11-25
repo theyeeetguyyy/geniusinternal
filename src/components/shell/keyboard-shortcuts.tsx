@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { useAccess } from "@/lib/access";
-import { NAV } from "./nav";
+import { NAV, navVisible } from "./nav";
 
 /** "G then L" jumps to Leads, "N" opens a new lead. Ignored while typing. */
 export function KeyboardShortcuts() {
@@ -13,7 +13,7 @@ export function KeyboardShortcuts() {
 
   useEffect(() => {
     let gPressedAt = 0;
-    const items = NAV.flatMap((g) => g.items).filter((i) => i.key && (!i.any?.length || access.canAny(...i.any)));
+    const items = NAV.flatMap((g) => g.items).filter((i) => i.key && navVisible(i, access));
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (e.metaKey || e.ctrlKey || e.altKey) return;

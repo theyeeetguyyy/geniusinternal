@@ -18,7 +18,7 @@ import {
 import { useAccess } from "@/lib/access";
 import { inrShort, phoneDisplay } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { NAV } from "./nav";
+import { NAV, navVisible } from "./nav";
 
 const OPEN_EVENT = "genius:command-menu";
 export const openCommandMenu = () => window.dispatchEvent(new Event(OPEN_EVENT));
@@ -85,7 +85,7 @@ export function CommandMenu() {
     router.push(href);
   };
 
-  const navItems = NAV.flatMap((g) => g.items).filter((i) => !i.any?.length || access.canAny(...i.any));
+  const navItems = NAV.flatMap((g) => g.items).filter((i) => navVisible(i, access));
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen} title="Search" description="Search leads, quotes and products, or jump to a page">

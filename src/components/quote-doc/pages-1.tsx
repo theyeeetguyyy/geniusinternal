@@ -360,7 +360,7 @@ export function System(p: PageProps) {
         </div>
         {shot?.src ? (
           <div className="legend">
-            {PIN_ITEMS.map((it, i) => (
+            {PIN_ITEMS.map((it, i) => !shot.pins?.[it.id] ? null : (
               <div key={it.id}>
                 <span className="k" style={i === 0 ? { background: "var(--gold)", color: "var(--navy)" } : undefined}>
                   {i + 1}

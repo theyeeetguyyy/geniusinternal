@@ -103,7 +103,7 @@ export function Plant3D({ q, c, poster, labels }: { q: QuoteData; c: Calc; poste
           <button
             type="button"
             onClick={() => viewer.current?.resetView()}
-            className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-white/90 text-[#0c1a35] shadow"
+            className="absolute right-3 bottom-3 flex size-10 items-center justify-center rounded-full bg-white/90 text-[#0c1a35] shadow"
             aria-label="Reset view"
           >
             <RotateCcw className="size-4" />

@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAccess } from "@/lib/access";
 import { normalizePhone, phoneDisplay } from "@/lib/format";
 import { checkPhone, useCreateLead, type PhoneCheck } from "@/lib/queries/leads";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { usePeople, useSources } from "@/lib/queries/lookups";
 
 const SEGMENTS = [
@@ -51,7 +52,8 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
   const [segment, setSegment] = useState("residential");
   const [source, setSource] = useState<string>("");
   const [notes, setNotes] = useState("");
-  const [owner, setOwner] = useState<string>(access.userId);
+  // Callers own what they add; supervisors give it to the least busy caller by default.
+  const [owner, setOwner] = useState<string>(access.profile.takes_calls ? access.userId : "auto");
 
   const normalized = normalizePhone(phone);
   const validPhone = /^\+91[6-9]\d{9}$/.test(normalized) || /^\+\d{10,15}$/.test(normalized);
@@ -80,6 +82,12 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
   async function save(thenCall: boolean) {
     if (!canSave) return;
     try {
+      let assignee: string | null = owner;
+      if (owner === "pool") assignee = null;
+      if (owner === "auto") {
+        const { data } = await supabaseBrowser().rpc("least_busy_caller");
+        assignee = (data as string | null) ?? null;
+      }
       const lead = await create.mutateAsync({
         name: name.trim(),
         phone: normalized,
@@ -89,11 +97,11 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
         segment,
         source_id: source || null,
         notes: notes.trim() || null,
-        assigned_to: owner,
+        assigned_to: assignee,
       });
       toast.success(`${lead.name} added`);
       onDone();
-      if (thenCall) startCall({ leadId: lead.id, name: lead.name, phone: normalized, source: "lead" });
+      if (thenCall && assignee === access.userId) startCall({ leadId: lead.id, name: lead.name, phone: normalized, source: "lead" });
       router.push(`/leads/${lead.id}`);
     } catch (e) {
       toast.error((e as Error).message);
@@ -200,8 +208,10 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="auto">Auto: least busy caller</SelectItem>
+                <SelectItem value="pool">Unassigned (allot later)</SelectItem>
                 {people.data
-                  ?.filter((p) => p.active)
+                  ?.filter((p) => p.active && (p.takes_calls || p.id === access.userId))
                   .map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.full_name}
@@ -220,12 +230,14 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
       </div>
 
       <div className="flex gap-2 pt-1">
-        <Button type="submit" variant="outline" className="h-11 flex-1" disabled={!canSave}>
-          {create.isPending ? <Spinner /> : <UserPlus />} Save
+        <Button type="submit" variant={access.profile.takes_calls ? "outline" : "default"} className="h-11 flex-1" disabled={!canSave}>
+          {create.isPending ? <Spinner /> : <UserPlus />} Save lead
         </Button>
-        <Button type="button" className="h-11 flex-1 bg-leaf text-white hover:bg-leaf/90" disabled={!canSave} onClick={() => void save(true)}>
-          Save and call
-        </Button>
+        {access.profile.takes_calls ? (
+          <Button type="button" className="h-11 flex-1 bg-leaf text-white hover:bg-leaf/90" disabled={!canSave} onClick={() => void save(true)}>
+            Save and call
+          </Button>
+        ) : null}
       </div>
     </form>
   );

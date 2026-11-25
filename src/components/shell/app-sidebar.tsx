@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useAccess } from "@/lib/access";
 import { useMyCounts } from "@/lib/queries/counts";
-import { NAV, isActive } from "./nav";
+import { NAV, isActive, navVisible } from "./nav";
 import { UserMenu } from "./user-menu";
 
 export function AppSidebar() {
@@ -49,7 +49,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent className="scrollbar-thin">
         {NAV.map((group) => {
-          const items = group.items.filter((i) => !i.any?.length || access.canAny(...i.any));
+          const items = group.items.filter((i) => navVisible(i, access));
           if (!items.length) return null;
           return (
             <SidebarGroup key={group.group}>
