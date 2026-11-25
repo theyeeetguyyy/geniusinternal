@@ -9,6 +9,7 @@ import {
   MapPin,
   MoreHorizontal,
   Pencil,
+  Plus,
   Trash2,
   Trophy,
   X,
@@ -22,6 +23,7 @@ import { DueLabel, OwnerChip, StageBadge, TempBadge } from "@/components/badges"
 import { Chip } from "@/components/calls/call-sheet";
 import { CallButton, LogCallButton, WhatsAppButton } from "@/components/calls/contact-actions";
 import { ResponsiveModal } from "@/components/responsive-modal";
+import { TaskDialog, type TaskDraft } from "@/components/tasks/task-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -416,13 +418,28 @@ function FollowUps({ lead }: { lead: Lead }) {
   const tasks = useLeadTasks(lead.id);
   const update = useUpdateTask();
   const open = tasks.data?.filter((t) => t.status === "open") ?? [];
+  const [dialog, setDialog] = useState<TaskDraft | null>(null);
+  const done = (id: string) =>
+    update.mutate(
+      { id, patch: { status: "done" }, leadId: lead.id },
+      { onSuccess: () => toast.success("Marked done", { action: { label: "Undo", onClick: () => update.mutate({ id, patch: { status: "open" }, leadId: lead.id }) } }) },
+    );
 
   return (
     <section className="rounded-xl border bg-card p-4 shadow-card">
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex items-center gap-2">
         <h2 className="text-sm font-semibold">Follow-ups</h2>
         <DueLabel at={lead.next_follow_up_at} className="text-xs" />
+        <Button
+          size="xs"
+          variant="ghost"
+          className="ml-auto"
+          onClick={() => setDialog({ lead_id: lead.id, lead_name: lead.name, assigned_to: lead.assigned_to ?? undefined, title: `Call ${lead.name}` })}
+        >
+          <Plus /> Add
+        </Button>
       </div>
+      {dialog ? <TaskDialog task={dialog} onClose={() => setDialog(null)} lockLead /> : null}
       {open.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing planned. Set the next step after every call.</p>
       ) : (
@@ -432,11 +449,13 @@ function FollowUps({ lead }: { lead: Lead }) {
               <button
                 type="button"
                 aria-label="Mark done"
-                onClick={() => update.mutate({ id: t.id, patch: { status: "done" }, leadId: lead.id })}
+                onClick={() => done(t.id)}
                 className="mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 hover:border-leaf hover:bg-leaf-soft"
               />
               <div className="min-w-0 text-sm">
-                <p className="leading-snug">{t.title}</p>
+                <button type="button" className="text-left leading-snug hover:underline" onClick={() => setDialog({ ...t, lead_name: lead.name })}>
+                  {t.title}
+                </button>
                 <p className={cn("text-xs", new Date(t.due_at) < new Date() ? "font-medium text-destructive" : "text-muted-foreground")}>
                   {dateTime(t.due_at)}
                 </p>

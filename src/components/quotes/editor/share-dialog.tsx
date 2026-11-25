@@ -19,7 +19,7 @@ function newToken() {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export function ShareDialog({ open, onOpenChange, row, clientPhone, clientName }: { open: boolean; onOpenChange: (o: boolean) => void; row: QuoteRow; clientPhone: string; clientName: string }) {
+export function ShareDialog({ open, onOpenChange, row, clientPhone, clientName }: { open: boolean; onOpenChange: (o: boolean) => void; row: Pick<QuoteRow, "id">; clientPhone: string; clientName: string }) {
   const qc = useQueryClient();
   const crm = useSetting<CrmSettings>("crm");
   const [busy, setBusy] = useState(false);

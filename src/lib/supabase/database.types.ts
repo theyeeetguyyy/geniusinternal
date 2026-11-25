@@ -2226,6 +2226,7 @@ export type Database = {
         Args: { p_ip_hash?: string; p_token: string; p_user_agent?: string }
         Returns: string
       }
+      set_default_template: { Args: { p_id: string }; Returns: undefined }
       snapshot_quote: {
         Args: { p_note?: string; p_quote_id: string; p_totals?: Json }
         Returns: number

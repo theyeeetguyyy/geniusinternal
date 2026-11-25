@@ -10,6 +10,7 @@ import {
   Download,
   FileStack,
   HardHat,
+  LayoutTemplate,
   Loader2,
   MoreHorizontal,
   Send,
@@ -21,6 +22,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { confirm } from "@/components/confirm";
 import { DESIGNS, type DocContext, type RenderShot } from "@/components/quote-doc/parts";
 import { QuoteStatusBadge, QUOTE_STATUS } from "@/components/quotes/status-badge";
 import { Button } from "@/components/ui/button";
@@ -38,7 +40,7 @@ import { useAccess } from "@/lib/access";
 import { computeQuote, type SubsidyRules } from "@/lib/quote/compute";
 import { resolveQuote, type QuoteData } from "@/lib/quote/defaults";
 import { useCatalogue } from "@/lib/queries/products";
-import { saveQuote, useDocSettings, useQuote, type QuoteRow } from "@/lib/queries/quotes";
+import { downloadQuotePdf, saveQuote, useDocSettings, useQuote, type QuoteRow } from "@/lib/queries/quotes";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { getPath, setPath, type Bind } from "./fields";
@@ -46,6 +48,7 @@ import { DocPreview } from "./preview";
 import { render3d, sceneKeyOf, signedRenderUrl, uploadRender, type StoredRenders } from "./render3d";
 import { DesignSwatch, STEPS, StepBody, type StepId } from "./sections";
 import { ShareDialog } from "./share-dialog";
+import { SaveTemplateDialog } from "./template-dialog";
 
 export function QuoteEditor() {
   const { id } = useParams<{ id: string }>();
@@ -54,7 +57,7 @@ export function QuoteEditor() {
 
   if (quote.isPending || settings.isPending) {
     return (
-      <div className="-mx-4 -mt-4 grid h-[calc(100dvh-3.5rem)] gap-0 sm:-mx-6 lg:-mx-8 lg:grid-cols-[420px_1fr]">
+      <div className="-mx-4 -mt-3 grid h-[calc(100dvh-3.5rem)] gap-0 sm:-mx-5 lg:-mx-6 lg:grid-cols-[420px_1fr]">
         <Skeleton className="m-4 h-full" />
         <Skeleton className="m-4 hidden h-full lg:block" />
       </div>
@@ -88,6 +91,7 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
   const stepIndex = STEPS.findIndex((s) => s.id === step);
   const currentStep = STEPS[stepIndex]!;
   const [shareOpen, setShareOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const canEdit = row.owner_id === access.userId || access.can("quotes.edit_all");
 
@@ -203,15 +207,7 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
     setPdfBusy(true);
     try {
       await flush();
-      const res = await fetch(`/api/quotes/${row.id}/pdf`);
-      if (!res.ok) throw new Error((await res.text()) || `PDF failed (${res.status})`);
-      const blob = await res.blob();
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      const client = (data.client.name || "client").replace(/[^\w]+/g, "-");
-      a.download = `Genius-Solar-Proposal-${(row.number ?? "").replace(/[^\w]+/g, "-")}-${client}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      await downloadQuotePdf(row.id, row.number, data.client.name);
     } catch (e) {
       toast.error((e as Error).message, { description: "You can also use Print and choose Save as PDF." });
     } finally {
@@ -233,6 +229,12 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
   }
 
   async function toProject() {
+    const ok = await confirm({
+      title: "Start the project?",
+      description: "This marks the quote accepted, the lead won, and opens a project with this quote's price. You can still edit the project later.",
+      confirmText: "Start project",
+    });
+    if (!ok) return;
     await flush();
     const { data: pid, error } = await supabaseBrowser().rpc("convert_quote_to_project", { p_quote_id: row.id, p_mark_won: true });
     if (error) return toast.error(error.message);
@@ -243,6 +245,13 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
   }
 
   async function remove() {
+    const ok = await confirm({
+      title: `Delete quote ${row.number ?? ""}?`,
+      description: "The customer link stops working. This cannot be undone.",
+      confirmText: "Delete quote",
+      destructive: true,
+    });
+    if (!ok) return;
     const { error } = await supabaseBrowser().from("quotes").delete().eq("id", row.id);
     if (error) return toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["quotes"] });
@@ -258,7 +267,7 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
   }
 
   return (
-    <div className="-mx-4 -mt-4 flex h-[calc(100dvh-3.5rem)] flex-col sm:-mx-6 lg:-mx-8">
+    <div className="-mx-4 -mt-3 flex h-[calc(100dvh-3.5rem)] flex-col sm:-mx-5 lg:-mx-6">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b bg-background px-3 py-2">
         <Button asChild variant="ghost" size="icon" aria-label="Back to quotes">
@@ -339,6 +348,11 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
               <DropdownMenuItem onSelect={() => window.open(`/print/quotes/${row.id}`, "_blank")}>
                 <Download /> Print view
               </DropdownMenuItem>
+              {access.can("quotes.templates") ? (
+                <DropdownMenuItem onSelect={() => setTemplateOpen(true)}>
+                  <LayoutTemplate /> Save as template
+                </DropdownMenuItem>
+              ) : null}
               {access.canAny("projects.create", "projects.manage") ? (
                 <DropdownMenuItem onSelect={() => void toProject()}>
                   <HardHat /> Customer said yes: start project
@@ -418,6 +432,14 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
           <DocPreview data={data} ctx={ctx} rules={rules} focusPage={currentStep.page} />
         </section>
       </div>
+      {templateOpen ? (
+        <SaveTemplateDialog
+          data={data}
+          theme={row.theme}
+          suggestedName={`${c.kwpLabel} kWp · ${data.system.module.brand} + ${data.system.inverter.brand}`}
+          onClose={() => setTemplateOpen(false)}
+        />
+      ) : null}
       <ShareDialog open={shareOpen} onOpenChange={setShareOpen} row={row} clientPhone={data.client.phone} clientName={data.client.shortName || data.client.name} />
     </div>
   );

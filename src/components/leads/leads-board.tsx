@@ -45,7 +45,7 @@ export function LeadsBoard({ rows }: { rows: LeadRow[] }) {
 
   return (
     <>
-      <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6">
         <div className="flex gap-3" style={{ minWidth: columns.length * 272 }}>
           {columns.map((s) => {
             const items = rows.filter((r) => r.stage_id === s.id);

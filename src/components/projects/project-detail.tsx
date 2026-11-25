@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { PaymentDialog } from "@/components/accounts/payment-dialog";
+import { PaymentDialog, type Payment } from "@/components/accounts/payment-dialog";
 import { confirm } from "@/components/confirm";
 import { ProjectDialog, STATUS_LABEL, STATUS_TONE } from "@/components/projects/project-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -40,6 +40,7 @@ function Detail({ p }: { p: Project }) {
   const qc = useQueryClient();
   const stages = useProjectStages();
   const [payOpen, setPayOpen] = useState(false);
+  const [editPay, setEditPay] = useState<Payment | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const router = useRouter();
   const [note, setNote] = useState("");
@@ -277,19 +278,29 @@ function Detail({ p }: { p: Project }) {
             <h2 className="mb-2 text-sm font-semibold">Payments</h2>
             {payments.data?.length ? (
               <ul className="divide-y text-sm">
-                {payments.data.map((x) => (
-                  <li key={x.id} className="flex items-center justify-between gap-2 py-2">
-                    <span>
-                      <b className="tabular">{inr(x.amount)}</b> <span className="text-muted-foreground">{PAYMENT_MODES.find((m) => m.v === x.mode)?.l}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {date(x.received_on)}
-                        {x.milestone ? ` · ${x.milestone}` : ""}
-                        {x.reference ? ` · ${x.reference}` : ""}
+                {payments.data.map((x) => {
+                  const canEdit = access.can("accounts.manage") || (x.received_by === access.userId && !x.verified_at);
+                  return (
+                    <li key={x.id} className="flex items-center justify-between gap-2 py-2">
+                      <span className="min-w-0">
+                        <b className="tabular">{inr(x.amount)}</b> <span className="text-muted-foreground">{PAYMENT_MODES.find((m) => m.v === x.mode)?.l}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {date(x.received_on)}
+                          {x.milestone ? ` · ${x.milestone}` : ""}
+                          {x.reference ? ` · ${x.reference}` : ""}
+                        </span>
                       </span>
-                    </span>
-                    {x.verified_at ? <ToneBadge color="green">Verified</ToneBadge> : <ToneBadge color="amber">To verify</ToneBadge>}
-                  </li>
-                ))}
+                      <span className="flex shrink-0 items-center gap-1">
+                        {x.verified_at ? <ToneBadge color="green">Verified</ToneBadge> : <ToneBadge color="amber">To verify</ToneBadge>}
+                        {canEdit ? (
+                          <Button variant="ghost" size="icon-xs" onClick={() => setEditPay(x)} aria-label="Edit payment" title="Edit payment">
+                            <Pencil />
+                          </Button>
+                        ) : null}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="text-sm text-muted-foreground">No payments recorded yet.</p>
@@ -298,6 +309,7 @@ function Detail({ p }: { p: Project }) {
         </aside>
       </div>
       {payOpen ? <PaymentDialog projectId={p.id} onClose={() => setPayOpen(false)} /> : null}
+      {editPay ? <PaymentDialog projectId={p.id} payment={editPay} onClose={() => setEditPay(null)} /> : null}
       {editOpen ? <ProjectDialog project={p} onClose={() => setEditOpen(false)} /> : null}
     </div>
   );

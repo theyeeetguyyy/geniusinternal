@@ -14,7 +14,7 @@ export function ModuleTabs({ tabs }: { tabs: ModuleTab[] }) {
   const access = useAccess();
   const visible = tabs.filter((t) => !t.any?.length || access.canAny(...t.any));
   return (
-    <nav className="-mx-4 mb-4 overflow-x-auto border-b px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <nav className="-mx-4 mb-4 overflow-x-auto border-b px-4 sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6">
       <div className="flex gap-1">
         {visible.map((t) => {
           const active = t.exact ? pathname === t.href : pathname === t.href || pathname.startsWith(`${t.href}/`);

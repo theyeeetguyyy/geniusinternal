@@ -130,3 +130,50 @@ export async function saveQuote(id: string, data: QuoteData, rules: SubsidyRules
     .eq("id", id);
   if (error) throw error;
 }
+
+/** Copy a quote as a new draft with its own number. Returns the copy's id and number. */
+export async function duplicateQuote(id: string) {
+  const sb = supabaseBrowser();
+  const { data: src, error: readError } = await sb
+    .from("quotes")
+    .select("data, renders, lead_id, template_id, client_name, client_phone, city, segment, kwp, total, net, theme")
+    .eq("id", id)
+    .single();
+  if (readError) throw readError;
+  const doc = (src.data ?? {}) as QuoteData;
+  const withNumber = (n: string) => ({ ...doc, meta: { ...doc.meta, number: n } }) as never;
+  const { data: copy, error } = await sb
+    .from("quotes")
+    .insert({ ...src, data: withNumber("") })
+    .select("id, number")
+    .single();
+  if (error) throw error;
+  await sb.from("quotes").update({ data: withNumber(copy.number ?? "") }).eq("id", copy.id);
+  return copy;
+}
+
+/** Download the PDF of a saved quote (rendered on the server). */
+export async function downloadQuotePdf(id: string, number: string | null, clientName: string | null) {
+  const res = await fetch(`/api/quotes/${id}/pdf`);
+  if (!res.ok) throw new Error((await res.text()) || `PDF failed (${res.status})`);
+  const blob = await res.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const client = (clientName || "client").replace(/[^\w]+/g, "-");
+  a.download = `Genius-Solar-Proposal-${(number ?? "").replace(/[^\w]+/g, "-")}-${client}.pdf`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
+/** Every template, including switched-off ones (for Settings and "Save as template"). */
+export function useAllTemplates(enabled = true) {
+  return useQuery({
+    queryKey: ["quotes", "templates", "all"],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabaseBrowser().from("quote_templates").select("*").order("sort").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+}

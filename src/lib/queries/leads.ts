@@ -26,7 +26,7 @@ export type LeadFilters = {
   sort?: "recent" | "followup" | "created" | "name";
 };
 
-const likeSafe = (s: string) => s.toLowerCase().replace(/[%_\\]/g, (m) => `\\${m}`);
+export const likeSafe = (s: string) => s.toLowerCase().replace(/[%_\\]/g, (m) => `\\${m}`);
 
 export function useLeads(f: LeadFilters) {
   const { userId } = useAccess();

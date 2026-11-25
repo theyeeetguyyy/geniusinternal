@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Columns3, Filter, List, Plus, Search, UserCheck, X } from "lucide-react";
+import { ArrowRightLeft, Columns3, FilePlus2, Filter, Flame, List, MoreHorizontal, Plus, Search, Trash2, Trophy, UserCheck, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -9,9 +9,20 @@ import { toast } from "sonner";
 
 import { DueLabel, OwnerChip, StageBadge, TempBadge } from "@/components/badges";
 import { CallButton, WhatsAppButton } from "@/components/calls/contact-actions";
+import { confirm } from "@/components/confirm";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,8 +32,10 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAccess } from "@/lib/access";
 import { inr, phoneDisplay, relative } from "@/lib/format";
 import { useLeads, type LeadFilters, type LeadRow } from "@/lib/queries/leads";
-import { usePeople, useSources, useStages } from "@/lib/queries/lookups";
+import { useLostReasons, usePeople, useSources, useStages } from "@/lib/queries/lookups";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import type { TablesUpdate } from "@/lib/supabase/database.types";
+import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { LeadsBoard } from "./leads-board";
 import { QuickAddLead } from "./quick-add-lead";
@@ -226,9 +239,7 @@ export function LeadsView() {
         )}
       </div>
 
-      {selected.size && access.can("leads.assign") ? (
-        <BulkBar ids={[...selected]} onDone={() => setSelected(new Set())} />
-      ) : null}
+      {selected.size ? <BulkBar ids={[...selected]} onDone={() => setSelected(new Set())} /> : null}
 
       {leads.isPending ? (
         <div className="space-y-2">
@@ -253,7 +264,7 @@ export function LeadsView() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <LeadsList rows={rows} selected={selected} setSelected={setSelected} selectable={access.can("leads.assign")} />
+        <LeadsList rows={rows} selected={selected} setSelected={setSelected} selectable canDelete={access.can("leads.delete")} />
       )}
 
       <QuickAddLead open={showAdd} onOpenChange={setShowAdd} />
@@ -266,13 +277,30 @@ function LeadsList({
   selected,
   setSelected,
   selectable,
+  canDelete,
 }: {
   rows: LeadRow[];
   selected: Set<string>;
   setSelected: (s: Set<string>) => void;
   selectable: boolean;
+  canDelete: boolean;
 }) {
   const router = useRouter();
+  const qc = useQueryClient();
+  async function removeOne(l: LeadRow) {
+    const ok = await confirm({
+      title: `Delete ${l.name}?`,
+      description: "Their calls, notes and follow-ups are deleted too. Quotes and projects stay. This cannot be undone.",
+      confirmText: "Delete lead",
+      destructive: true,
+    });
+    if (!ok) return;
+    const { error } = await supabaseBrowser().from("leads").delete().eq("id", l.id);
+    if (error) return toast.error(error.message);
+    toast.success("Lead deleted");
+    qc.invalidateQueries({ queryKey: ["leads"] });
+    qc.invalidateQueries({ queryKey: ["counts"] });
+  }
   const toggle = (id: string) => {
     const n = new Set(selected);
     if (n.has(id)) n.delete(id);
@@ -334,7 +362,7 @@ function LeadsList({
               <TableHead>Owner</TableHead>
               <TableHead>Follow-up</TableHead>
               <TableHead>Last touch</TableHead>
-              <TableHead className="w-[150px]" />
+              <TableHead className="w-[120px]" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -380,6 +408,28 @@ function LeadsList({
                   <div className="flex justify-end gap-1.5 opacity-70 transition-opacity group-hover:opacity-100">
                     <CallButton lead={l} source="list" size="sm" label={null} className="size-8 p-0" />
                     <WhatsAppButton lead={l} size="sm" label={null} className="size-8 p-0" />
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" aria-label="More actions">
+                          <MoreHorizontal />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                          <Link href={`/quotes?new=1&lead=${l.id}`}>
+                            <FilePlus2 /> Make quote
+                          </Link>
+                        </DropdownMenuItem>
+                        {canDelete ? (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem variant="destructive" onSelect={() => void removeOne(l)}>
+                              <Trash2 /> Delete lead
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </TableCell>
               </TableRow>
@@ -395,44 +445,129 @@ function LeadsList({
 }
 
 function BulkBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
+  const access = useAccess();
   const people = usePeople();
+  const stages = useStages();
+  const reasons = useLostReasons();
   const qc = useQueryClient();
-  const [to, setTo] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const open = stages.data?.filter((s) => s.kind === "open") ?? [];
+  const won = stages.data?.find((s) => s.kind === "won");
+  const lost = stages.data?.find((s) => s.kind === "lost");
 
-  async function assign() {
-    if (!to) return;
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["leads"] });
+    qc.invalidateQueries({ queryKey: ["counts"] });
+    qc.invalidateQueries({ queryKey: ["queue"] });
+    qc.invalidateQueries({ queryKey: ["home"] });
+  };
+
+  async function apply(patch: TablesUpdate<"leads">, done: string) {
     setBusy(true);
-    const { error } = await supabaseBrowser().from("leads").update({ assigned_to: to }).in("id", ids);
+    const { data, error } = await supabaseBrowser().from("leads").update(patch).in("id", ids).select("id");
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success(`${ids.length} leads assigned`);
-    qc.invalidateQueries({ queryKey: ["leads"] });
+    if (data.length < ids.length) toast.warning(`${data.length} of ${ids.length} leads changed. The rest belong to other people.`);
+    else toast.success(`${data.length} lead${data.length === 1 ? "" : "s"} ${done}`);
+    refresh();
     onDone();
   }
 
+  async function remove() {
+    const ok = await confirm({
+      title: `Delete ${ids.length} lead${ids.length === 1 ? "" : "s"}?`,
+      description: "Their calls, notes and follow-ups are deleted too. Quotes and projects stay. This cannot be undone.",
+      confirmText: "Delete leads",
+      destructive: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    const { data, error } = await supabaseBrowser().from("leads").delete().in("id", ids).select("id");
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success(`${data.length} lead${data.length === 1 ? "" : "s"} deleted`);
+    refresh();
+    onDone();
+  }
+
+  const btn = "h-7 bg-white/10 text-primary-foreground hover:bg-white/20 hover:text-primary-foreground";
   return (
-    <div className="sticky top-16 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-xl border bg-primary px-3 py-2 text-primary-foreground shadow-pop">
-      <UserCheck className="size-4" />
-      <span className="text-sm font-medium">{ids.length} selected</span>
-      <Select value={to} onValueChange={setTo}>
-        <SelectTrigger size="sm" className="h-8 w-48 bg-background text-foreground">
-          <SelectValue placeholder="Assign to…" />
-        </SelectTrigger>
-        <SelectContent>
-          {people.data
-            ?.filter((p) => p.active)
-            .map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.full_name}
-              </SelectItem>
-            ))}
-        </SelectContent>
-      </Select>
-      <Button size="sm" variant="secondary" disabled={!to || busy} onClick={assign}>
-        Assign
-      </Button>
-      <Button size="sm" variant="ghost" className="ml-auto text-primary-foreground hover:bg-white/10 hover:text-primary-foreground" onClick={onDone}>
+    <div className="sticky top-14 z-20 mb-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-primary-foreground shadow-pop">
+      <span className="mr-1 text-sm font-medium">{ids.length} selected</span>
+      {access.can("leads.assign") ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="ghost" className={btn} disabled={busy}>
+              <UserCheck /> Give to
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
+            {people.data
+              ?.filter((p) => p.active)
+              .map((p) => (
+                <DropdownMenuItem key={p.id} onSelect={() => void apply({ assigned_to: p.id }, `given to ${p.full_name}`)}>
+                  {p.full_name}
+                  {!p.takes_calls ? <span className="ml-auto text-xs text-muted-foreground">no calls</span> : null}
+                </DropdownMenuItem>
+              ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="ghost" className={btn} disabled={busy}>
+            <ArrowRightLeft /> Stage
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {open.map((s) => (
+            <DropdownMenuItem key={s.id} onSelect={() => void apply({ stage_id: s.id }, `moved to ${s.name}`)}>
+              <span className={cn("size-2 rounded-full", tone(s.color).dot)} /> {s.name}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          {won ? (
+            <DropdownMenuItem onSelect={() => void apply({ stage_id: won.id }, "marked won")}>
+              <Trophy /> Won
+            </DropdownMenuItem>
+          ) : null}
+          {lost ? (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <XCircle /> Lost
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {(reasons.data ?? []).map((r) => (
+                  <DropdownMenuItem key={r.id} onSelect={() => void apply({ stage_id: lost.id, lost_reason: r.label }, "marked lost")}>
+                    {r.label}
+                  </DropdownMenuItem>
+                ))}
+                {!reasons.data?.length ? (
+                  <DropdownMenuItem onSelect={() => void apply({ stage_id: lost.id }, "marked lost")}>No reason</DropdownMenuItem>
+                ) : null}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="ghost" className={btn} disabled={busy}>
+            <Flame /> Hot / cold
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem onSelect={() => void apply({ temperature: "hot" }, "marked hot")}>Hot</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void apply({ temperature: "warm" }, "marked warm")}>Warm</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void apply({ temperature: "cold" }, "marked cold")}>Cold</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {access.can("leads.delete") ? (
+        <Button size="sm" variant="ghost" className={btn} disabled={busy} onClick={() => void remove()}>
+          <Trash2 /> Delete
+        </Button>
+      ) : null}
+      <Button size="sm" variant="ghost" className="ml-auto h-7 text-primary-foreground hover:bg-white/10 hover:text-primary-foreground" onClick={onDone}>
         <X /> Clear
       </Button>
     </div>

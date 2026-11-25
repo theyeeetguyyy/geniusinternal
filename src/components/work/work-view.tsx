@@ -11,9 +11,9 @@ import { QuickAddLead } from "@/components/leads/quick-add-lead";
 import { PageHeader } from "@/components/page-header";
 import { PersonAvatar } from "@/components/person-avatar";
 import { ResponsiveModal } from "@/components/responsive-modal";
+import { TaskDialog } from "@/components/tasks/task-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +22,6 @@ import { useAccess } from "@/lib/access";
 import { istToday, phoneDisplay, relative } from "@/lib/format";
 import { usePeople, type PersonLite } from "@/lib/queries/lookups";
 import { usePerformance } from "@/lib/queries/my-day";
-import { QUICK_TIMES, fromLocalInput, toLocalInput } from "@/lib/schedule";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -253,7 +252,14 @@ export function WorkView() {
         )}
       </section>
 
-      {taskFor ? <GiveTask person={taskFor} onClose={() => setTaskFor(null)} /> : null}
+      {taskFor ? (
+        <TaskDialog
+          task={{ assigned_to: taskFor.id, type: "other" }}
+          title={`Give a task to ${taskFor.full_name}`}
+          description="It appears in their follow-ups and they get a notification."
+          onClose={() => setTaskFor(null)}
+        />
+      ) : null}
       {moveOpen ? <MoveLeads callers={callers} people={people.data ?? []} onClose={() => setMoveOpen(false)} onDone={refresh} /> : null}
       <QuickAddLead open={addOpen} onOpenChange={setAddOpen} />
     </div>
@@ -266,41 +272,6 @@ function Mini({ k, v, warn, bad }: { k: string; v: number; warn?: boolean; bad?:
       <p className={cn("tabular text-sm font-semibold", bad && "text-destructive")}>{v}</p>
       <p className="text-[10px] leading-tight text-muted-foreground">{k}</p>
     </div>
-  );
-}
-
-function GiveTask({ person, onClose }: { person: PersonLite; onClose: () => void }) {
-  const qc = useQueryClient();
-  const [title, setTitle] = useState("");
-  const [when, setWhen] = useState(toLocalInput(QUICK_TIMES[0]!.at()));
-  const [busy, setBusy] = useState(false);
-  async function save() {
-    const at = fromLocalInput(when);
-    if (!title.trim() || !at) return toast.error("Write the task and pick a time.");
-    setBusy(true);
-    const { error } = await supabaseBrowser().from("tasks").insert({ title: title.trim(), due_at: at.toISOString(), assigned_to: person.id, type: "other" });
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success(`Task given to ${person.full_name}`);
-    qc.invalidateQueries({ queryKey: ["tasks"] });
-    onClose();
-  }
-  return (
-    <ResponsiveModal open onOpenChange={(o) => !o && onClose()} title={`Give a task to ${person.full_name}`} description="It appears in their follow-ups and they get a notification.">
-      <div className="space-y-3 pt-1">
-        <div className="space-y-1">
-          <Label className="text-xs">Task</Label>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Call all Vijay Nagar leads from the exhibition" autoFocus />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs">Due</Label>
-          <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
-        </div>
-        <Button className="w-full" onClick={() => void save()} disabled={busy}>
-          {busy ? <Spinner /> : <CalendarPlus />} Give task
-        </Button>
-      </div>
-    </ResponsiveModal>
   );
 }
 

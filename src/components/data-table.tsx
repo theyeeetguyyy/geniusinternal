@@ -212,6 +212,7 @@ export function DataTable<T>({
             ) : (
               visible.map((r) => {
                 const id = rowId(r);
+                const menu = rowMenu?.(r);
                 return (
                   <TableRow
                     key={id}
@@ -241,16 +242,18 @@ export function DataTable<T>({
                     ))}
                     {rowMenu ? (
                       <TableCell onClick={(e) => e.stopPropagation()} className="pr-1.5">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" aria-label="Row actions">
-                              <MoreHorizontal />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-48">
-                            {rowMenu(r)}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        {menu ? (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon-sm" aria-label="Row actions">
+                                <MoreHorizontal />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              {menu}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        ) : null}
                       </TableCell>
                     ) : null}
                   </TableRow>

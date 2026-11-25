@@ -72,7 +72,7 @@ export function ProjectsView() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6">
           <div className="flex gap-3">
             {(stages.data ?? []).map((s) => {
               const items = projects.data.filter((p) => p.stage_id === s.id);
