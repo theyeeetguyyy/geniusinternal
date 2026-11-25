@@ -164,7 +164,8 @@ function plant(x, y, z, M, s = 1) {
 }
 
 /* ================================================================== */
-export async function renderSystem(q, c, { views = [{ name: "roof", width: 2000, height: 2060 }, { name: "building", width: 840, height: 2060 }] } = {}) {
+/** Builds the whole scene (building, array, equipment, lights) from the quote. Shared by images and the live viewer. */
+function buildScene(q, c) {
   const M = mats();
   const scene = new THREE.Scene();
   scene.background = skyTexture();
@@ -420,6 +421,20 @@ export async function renderSystem(q, c, { views = [{ name: "roof", width: 2000,
   sun.shadow.radius = 3;
   scene.add(sun);
 
+  const arrayCenter = new THREE.Vector3(X(P.x0 + P.layoutW / 2), R + clear * 0.55, Z(P.y0 + P.layoutD / 2));
+  const cams = {
+    // hero: the terrace and the array, from the south-east
+    roof: { fov: 21, az: 34, el: 37, target: arrayCenter.clone().add(new THREE.Vector3(0.4, 0.1, 0.6)), fitH: (P.layoutW * 0.83 + P.layoutD * 0.56) / 2 + 0.9, fitV: ((P.layoutD * 0.83 + P.layoutW * 0.56) * 0.6 + 3.4) / 2 + 0.8 },
+    // slice: full height of the south-east corner, where the cables come down
+    building: { fov: 30, az: 58, el: 10, target: new THREE.Vector3(W / 2 - 0.6, (H + clear) * 0.5 - 0.6, D / 2 - 2.0), fitH: 3.5, fitV: (H + clear + 4.2) / 2 },
+  };
+
+  return { scene, cams, anchors };
+}
+
+/** Render still images (editor preview, PDF). Returns { roof: { src, pins } }. */
+export async function renderSystem(q, c, { views = [{ name: "roof", width: 2000, height: 2060 }, { name: "building", width: 840, height: 2060 }] } = {}) {
+  const { scene, cams, anchors } = buildScene(q, c);
   /* ---------- renderer (shared by all views) ---------- */
   const canvas = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
@@ -432,14 +447,6 @@ export async function renderSystem(q, c, { views = [{ name: "roof", width: 2000,
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.5;
-
-  const arrayCenter = new THREE.Vector3(X(P.x0 + P.layoutW / 2), R + clear * 0.55, Z(P.y0 + P.layoutD / 2));
-  const cams = {
-    // hero: the terrace and the array, from the south-east
-    roof: { fov: 21, az: 34, el: 37, target: arrayCenter.clone().add(new THREE.Vector3(0.4, 0.1, 0.6)), fitH: (P.layoutW * 0.83 + P.layoutD * 0.56) / 2 + 0.9, fitV: ((P.layoutD * 0.83 + P.layoutW * 0.56) * 0.6 + 3.4) / 2 + 0.8 },
-    // slice: full height of the south-east corner, where the cables come down
-    building: { fov: 30, az: 58, el: 10, target: new THREE.Vector3(W / 2 - 0.6, (H + clear) * 0.5 - 0.6, D / 2 - 2.0), fitH: 3.5, fitV: (H + clear + 4.2) / 2 },
-  };
 
   const out = {};
   for (const v of views) {
@@ -493,4 +500,128 @@ export async function renderSystem(q, c, { views = [{ name: "roof", width: 2000,
 /** Which quote fields change the 3D model (for cache keys). */
 export function sceneKey(q, c) {
   return JSON.stringify([c.tables, q.site.floors, q.site.tilt, q.site.clearHeightFt, q.site.roofWidth, q.site.roofDepth, q.system.layout, q.system.module.lengthMm, q.system.module.widthMm, q.site.inverterLocation]);
+}
+
+/**
+ * Live 3D view in a canvas (customer page): drag to rotate, pinch or scroll to zoom,
+ * slow auto-rotate until touched. onPins receives callout positions (percent of the
+ * canvas) every frame so HTML pins can follow the model. Returns dispose().
+ * @param {HTMLCanvasElement} canvas
+ * @param {any} q
+ * @param {any} c
+ * @param {{ onPins?: (pins: Record<string, {x:number,y:number,visible:boolean}>) => void, autoRotate?: boolean }} [opts]
+ */
+export async function mountViewer(canvas, q, c, { onPins, autoRotate = true } = {}) {
+  const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+  const { scene, cams, anchors } = buildScene(q, c);
+
+  // Phones: lighter shadow map.
+  scene.traverse((o) => {
+    if (o.isDirectionalLight && o.shadow) o.shadow.mapSize.set(2048, 2048);
+  });
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.98;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.5;
+
+  const cfg = cams.roof;
+  const size = () => ({ w: Math.max(1, canvas.clientWidth), h: Math.max(1, canvas.clientHeight) });
+  let { w, h } = size();
+  renderer.setSize(w, h, false);
+  const camera = new THREE.PerspectiveCamera(Math.min(55, cfg.fov * 1.9), w / h, 0.3, 800);
+  const tv = Math.tan((camera.fov / 2) * rad);
+  const th = tv * camera.aspect;
+  const d = Math.max(cfg.fitV / tv, cfg.fitH / th) * 1.08;
+  const az = cfg.az * rad;
+  const el = cfg.el * rad;
+  camera.position.set(cfg.target.x + Math.sin(az) * Math.cos(el) * d, cfg.target.y + Math.sin(el) * d, cfg.target.z + Math.cos(az) * Math.cos(el) * d);
+  camera.lookAt(cfg.target);
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.target.copy(cfg.target);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.enablePan = false;
+  controls.minDistance = d * 0.3;
+  controls.maxDistance = d * 1.8;
+  controls.maxPolarAngle = 84 * rad;
+  controls.autoRotate = autoRotate;
+  controls.autoRotateSpeed = 0.7;
+  const stopAuto = () => {
+    controls.autoRotate = false;
+  };
+  controls.addEventListener("start", stopAuto);
+
+  const ro = new ResizeObserver(() => {
+    ({ w, h } = size());
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  });
+  ro.observe(canvas);
+
+  const v = new THREE.Vector3();
+  let raf = 0;
+  let running = true;
+  const tick = () => {
+    if (!running) return;
+    controls.update();
+    renderer.render(scene, camera);
+    if (onPins) {
+      const pins = {};
+      for (const [k, p3] of Object.entries(anchors)) {
+        v.copy(p3).project(camera);
+        const x = ((v.x + 1) / 2) * 100;
+        const y = ((1 - v.y) / 2) * 100;
+        pins[k] = { x, y, visible: v.z < 1 && x > 2 && x < 98 && y > 2 && y < 98 };
+      }
+      onPins(pins);
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+
+  const onVisibility = () => {
+    if (document.hidden) {
+      running = false;
+      cancelAnimationFrame(raf);
+    } else if (!running) {
+      running = true;
+      tick();
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+
+  return {
+    resetView() {
+      camera.position.set(cfg.target.x + Math.sin(az) * Math.cos(el) * d, cfg.target.y + Math.sin(el) * d, cfg.target.z + Math.cos(az) * Math.cos(el) * d);
+      controls.target.copy(cfg.target);
+      controls.autoRotate = true;
+    },
+    dispose() {
+      running = false;
+      cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", onVisibility);
+      ro.disconnect();
+      controls.removeEventListener("start", stopAuto);
+      controls.dispose();
+      pmrem.dispose();
+      scene.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        const m = o.material;
+        if (m) (Array.isArray(m) ? m : [m]).forEach((mm) => {
+          for (const key of Object.keys(mm)) if (mm[key] && mm[key].isTexture) mm[key].dispose();
+          mm.dispose();
+        });
+      });
+      renderer.dispose();
+    },
+  };
 }

@@ -1103,6 +1103,7 @@ export type Database = {
           phone: string | null
           preferences: Json
           role_id: string | null
+          takes_calls: boolean
           targets: Json
           updated_at: string
         }
@@ -1122,6 +1123,7 @@ export type Database = {
           phone?: string | null
           preferences?: Json
           role_id?: string | null
+          takes_calls?: boolean
           targets?: Json
           updated_at?: string
         }
@@ -1141,6 +1143,7 @@ export type Database = {
           phone?: string | null
           preferences?: Json
           role_id?: string | null
+          takes_calls?: boolean
           targets?: Json
           updated_at?: string
         }
@@ -2165,12 +2168,14 @@ export type Database = {
       }
       dashboard_kpis: { Args: { p_from: string; p_to: string }; Returns: Json }
       default_lead_stage: { Args: never; Returns: string }
+      distribute_leads: { Args: { p_lead_ids?: string[] }; Returns: number }
       has_perm: { Args: { perm: string }; Returns: boolean }
       is_active: { Args: never; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
       ist_date: { Args: { ts: string }; Returns: string }
       ist_day_start: { Args: { d: string }; Returns: string }
       ist_today: { Args: never; Returns: string }
+      least_busy_caller: { Args: never; Returns: string }
       log_call: {
         Args: {
           p_direction?: string
