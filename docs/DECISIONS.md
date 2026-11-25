@@ -31,3 +31,16 @@ RLS cannot hide single columns. → `product_costs` (cost, last purchase price) 
 
 ### D10 · Append-only stock ledger (2026-11-25)
 → `stock_movements` has no update/delete for app users; corrections are new adjustment rows; stock = sum of the ledger (`stock_levels`, `product_stock` views). → Full history, no silent edits.
+
+### D11 · Supervisors do not take calls (2026-11-25)
+The owner and managers allot and review work; they do not call. → `profiles.takes_calls` (default off for supervisor roles). Call queue, call targets and "first call" notes apply only to callers; new leads go to the least busy caller; supervisors get the Allot work page. → Reports stop showing the owner as a failing caller.
+
+### D12 · Customer link is a phone page, not the A4 document (2026-11-25)
+Almost every customer opens the link on a phone. → `/q/<token>` is a scrolling page built for 390 px wide screens with a live, touch-rotatable 3D model; the A4 document stays for PDF and print. Numbers come from the same `compute()`.
+
+### D13 · Edits are safe by default (2026-11-25)
+"Everything editable" must not mean "easy to break". → Destructive actions use `confirm()`; frequent ones (stage moves, done, snooze, approve) show an Undo toast instead of asking; RLS no-ops are detected (`.select()` after update/delete) and reported; edits and deletes of money and timeline rows land in `audit_log`.
+
+### D14 · Proposal visuals from our own photos, positioned in code (2026-11-25)
+The reference quotes win trust with real structure close-ups. → `src/lib/quote/structure.ts` lists zoom points for known photos; the Structure page and the customer page draw numbered points and magnified circles from the same photo, worded from the quote's structure details. Photos without points show without circles; low structures show the side-view drawing instead of a tall-structure photo.
+

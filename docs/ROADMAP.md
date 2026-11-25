@@ -4,37 +4,39 @@ Status: ✅ done · 🟡 in progress · ⬜ not started. Keep this in step with 
 
 ## Phase 0 · Foundation
 - ✅ Repo, Next.js 16, Tailwind 4, shadcn/ui, TanStack Query
-- ✅ Supabase project (Mumbai), auth locked (no signups), schema 0100–1100, RLS tests
+- ✅ Supabase project (Mumbai), auth locked (no signups), schema 0100–1600, RLS tests, unit tests (vitest)
 - ✅ Roles + permissions in DB, owner bootstrap, employee codes, audit log, notifications, numbering
 - ✅ Auth: login by email or employee ID, first-run setup, session proxy
 - ✅ App shell: sidebar, topbar, Ctrl K search, G-shortcuts, mobile bottom tabs, realtime notifications, dark mode
 - ✅ Docs system, CI, Vercel deploy pipeline (GitHub → Vercel)
 
 ## Phase 1 · Sell (the daily loop)
-- ✅ Leads: list, cards, kanban (drag), filters, quick add with duplicate check, lead page with timeline, bulk assign
+- ✅ Leads: list, cards, kanban (drag), filters, quick add with duplicate check, lead page with timeline, bulk give-to / stage / won-lost / hot-cold / delete, stage Undo
+- ✅ Supervisors vs callers (`takes_calls`), Allot work page (share out evenly, move leads, give tasks)
+- ✅ Edit / delete everywhere: follow-ups, timeline entries (audited), projects, payments, expenses, quotes, templates
 - ✅ Calling: tap-to-call, post-call sheet, WhatsApp templates, call queue
-- ✅ Follow-ups page (overdue / today / tomorrow / later, snooze)
+- ✅ Follow-ups page (overdue / today / tomorrow / later, snooze, add / edit / delete, Undo)
 - ✅ Daily report (auto stats + notes) and manager review
 - ✅ Home: caller view + owner view with plain-language summary and alerts
 - ✅ Team: add employees, reset password, switch off, targets; Roles editor
 - ✅ Reports: team performance table, calls chart, insights
-- ⬜ Signed-in QA pass on phone + laptop (needs the owner account)
+- 🟡 Signed-in QA pass: laptop done on production (session 2); phone pass with a real caller still to do
 
 ## Phase 2 · Quote (the main tool)
 - ✅ Quote engine port (calc, charts, drawings, 3D)
-- ✅ New proposal: 3 designs, 9 core + 4 optional pages, per-page design mixing
-- ✅ Editor: quick create from lead, sections, live A4 preview, products from inventory, overflow warnings, autosave
+- ✅ New proposal: 3 designs, 11 core + 5 optional pages (Structure with zoom callouts, Our work, Thank you added from the reference quotes), per-page design mixing
+- ✅ Editor: 7-step flow with preview that follows the step, products from inventory, overflow warnings, autosave
 - ✅ PDF export (headless Chromium on Vercel), print view
-- ✅ Customer link with open tracking, WhatsApp share
+- ✅ Customer link: phone-first page with live 3D, structure walk-through, UPI QR, Accept / Call me back; open tracking, WhatsApp share
 - ✅ Versions, statuses, convert to project
-- ⬜ Template editor UI (templates exist in DB; edit via SQL for now)
+- ✅ Templates: save a quote as a template; Settings → Quote templates (rename, default, on/off, order, delete)
 - ⬜ Price suggestion from inventory selling prices
 
 ## Phase 3 · Stock and money
 - ✅ Inventory: products, specs, prices + history, stock ledger, low stock
-- ⬜ Purchasing UI: suppliers, purchase orders, goods receipt (DB + RPC ready)
+- ✅ Purchasing: suppliers, purchase orders, goods receipt (partial / full), stock transfers, ledger undo entries
 - ✅ Projects board with PM Surya Ghar / DISCOM stages, project page
-- ✅ Payments (verify), expenses (approve)
+- ✅ Payments (verify / un-verify, edit, delete), expenses (approve / reject / back to pending, edit, delete), CSV export
 - ⬜ Receivables ageing, project margin report, CA export
 - ✅ Settings: company, bank, targets, WhatsApp templates, lists
 
@@ -44,4 +46,4 @@ Status: ✅ done · 🟡 in progress · ⬜ not started. Keep this in step with 
 - ⬜ Lead import (CSV / Excel), website lead API
 - ⬜ Service: AMC visits, complaints, warranty registry (serials)
 - ⬜ Attendance with location, web push reminders
-- ⬜ Audit log viewer, data export, backup automation
+- ⬜ Audit log viewer ("who changed what" for the owner), data export, backup automation
