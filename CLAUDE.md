@@ -7,7 +7,7 @@ Internal ERP/CRM for **Genius Solar Services** (rooftop solar EPC, Indore, MP). 
 ## Start of every session (in this order)
 1. Read `docs/STATE.md`: what is done, what is in progress, known issues, next steps.
 2. Skim `docs/ROADMAP.md` for the phase you are in, and `docs/DECISIONS.md` before changing architecture.
-3. Business context (prices, subsidy, company facts) lives in `../mainsite/src/content/site.ts` and `../mainsite/src/lib/solar.ts`. That is a **separate repo** (the public website); read it, never edit it from here.
+3. Business context (prices, subsidy, company facts) lives in `../mainsite/src/content/site.ts` and `../mainsite/src/lib/solar.ts`. That is a **separate repo** (the public website); read it, never edit it from here. Reference quotations from competitors and the old Genius quote are in `../quot doc/`. The old local quote studio was removed (zip in `../_archive/`).
 
 ## End of every session
 - Update `docs/STATE.md` (done / next / issues) and tick `docs/ROADMAP.md`.

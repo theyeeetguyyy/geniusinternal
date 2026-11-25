@@ -37,9 +37,10 @@ function SunRays() {
     <svg aria-hidden viewBox="0 0 800 800" className="pointer-events-none absolute -right-40 -bottom-48 h-[760px] w-[760px] opacity-90">
       <defs>
         <radialGradient id="sun" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="oklch(0.85 0.16 80)" />
-          <stop offset="60%" stopColor="oklch(0.78 0.16 70)" />
-          <stop offset="100%" stopColor="oklch(0.7 0.16 60)" />
+          <stop offset="0%" stopColor="oklch(0.92 0.12 88)" />
+          <stop offset="38%" stopColor="oklch(0.84 0.16 78)" />
+          <stop offset="64%" stopColor="oklch(0.78 0.16 70 / 0.5)" />
+          <stop offset="100%" stopColor="oklch(0.78 0.16 70 / 0)" />
         </radialGradient>
         <radialGradient id="glow" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="oklch(0.8 0.16 72 / 0.35)" />
@@ -61,7 +62,7 @@ function SunRays() {
       {[150, 210, 270].map((r) => (
         <circle key={r} cx="400" cy="400" r={r} fill="none" stroke="oklch(0.8 0.16 72 / 0.14)" strokeWidth="1.5" />
       ))}
-      <circle cx="400" cy="400" r="96" fill="url(#sun)" />
+      <circle cx="400" cy="400" r="150" fill="url(#sun)" />
     </svg>
   );
 }
