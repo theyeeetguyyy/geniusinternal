@@ -758,3 +758,15 @@
     display: none !important;
   }
 }
+
+/* Engine drawings scaled to the width of their box */
+.qd .qd-fit-svg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* Tagline over a photo: the highlighted word stays sun gold */
+.qd .qd-tagline em {
+  color: var(--gold);
+  font-style: normal;
+}

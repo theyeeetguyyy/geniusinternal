@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { QuoteDocument } from "@/components/quote-doc/document";
 import type { Design } from "@/components/quote-doc/parts";
-import { CORE_PAGES, OPTIONAL_PAGES } from "@/lib/quote/defaults";
+import { PAGE_ORDER } from "@/lib/quote/defaults";
 import { SAMPLE_BANK, SAMPLE_COMPANY, SAMPLE_QUOTE } from "@/lib/quote/sample";
 
 export const metadata: Metadata = { title: "Sample proposal" };
@@ -28,7 +28,7 @@ async function Sample({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const design = (["bold", "clean", "royal"].includes(sp.design ?? "") ? sp.design : "bold") as Design;
   const data = structuredClone(SAMPLE_QUOTE);
-  if (sp.all) data.pages = [...CORE_PAGES, ...OPTIONAL_PAGES].map((id) => ({ id, on: true }));
+  if (sp.all) data.pages = PAGE_ORDER.map((id) => ({ id, on: true }));
   return (
     <QuoteDocument
       data={data}

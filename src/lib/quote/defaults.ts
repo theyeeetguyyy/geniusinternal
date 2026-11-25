@@ -8,22 +8,32 @@
  */
 
 export type PageId =
-  | "cover" | "about" | "system" | "components" | "price" | "savings" | "journey" | "warranty" | "accept"
-  | "site" | "bom" | "compare" | "drawings";
+  | "cover" | "about" | "system" | "structure" | "components" | "price" | "savings" | "journey" | "warranty" | "accept" | "thanks"
+  | "gallery" | "site" | "bom" | "compare" | "drawings";
 
-export const CORE_PAGES: PageId[] = ["cover", "about", "system", "components", "price", "savings", "journey", "warranty", "accept"];
-export const OPTIONAL_PAGES: PageId[] = ["site", "drawings", "bom", "compare"];
+/** Pages that are on in a new quote. */
+export const CORE_PAGES: PageId[] = ["cover", "about", "system", "structure", "components", "price", "savings", "journey", "warranty", "accept", "thanks"];
+/** Pages a salesperson can switch on. */
+export const OPTIONAL_PAGES: PageId[] = ["gallery", "site", "drawings", "bom", "compare"];
+/** Natural reading order of every page (new quotes start in this order). */
+export const PAGE_ORDER: PageId[] = [
+  "cover", "about", "gallery", "system", "structure", "components", "site", "drawings", "bom",
+  "price", "savings", "journey", "warranty", "compare", "accept", "thanks",
+];
 
 export const PAGE_LABELS: Record<PageId, string> = {
   cover: "Cover",
   about: "About us",
   system: "Your system (3D)",
+  structure: "Structure",
   components: "Components and brands",
   price: "Price and payment",
   savings: "Savings and payback",
   journey: "Process and scope",
   warranty: "Warranty and service",
   accept: "Order and payment details",
+  thanks: "Thank you and contact",
+  gallery: "Our work and awards",
   site: "Site and design",
   drawings: "Engineering drawings",
   bom: "Full bill of materials",
@@ -278,6 +288,15 @@ export const DEFAULT_QUOTE = {
     drawings: { title: "Engineering *drawings*", lead: "Structure, wiring and protection as designed for your site." },
     bom: { title: "Bill of *materials*", lead: "Complete list of material with make and specification." },
     compare: { title: "Points to check in *any* quotation", lead: "Before you decide, check these points in every quotation you have." },
+    structure: {
+      title: "A structure built to *last*",
+      lead: "Galvanised steel on concrete pedestals, braced against wind. Your plant sits {clearHeight} ft above the roof and the space below stays yours.",
+    },
+    gallery: { title: "Homes across Indore run on *our* solar", lead: "A few of the plants we have built, and the recognition our team has earned." },
+    thanks: {
+      title: "Thank *you*",
+      body: "Thank you for considering Genius Solar for your home. Every number in this proposal is worked out for your roof. Call or WhatsApp us with any question, or visit our office in Vijay Nagar. We would be proud to power your home.",
+    },
     tagline: "Let the Sun pay your *Bills!*",
   },
   photos: {
@@ -285,11 +304,19 @@ export const DEFAULT_QUOTE = {
     about: ["team-under-array.jpg", "handover-ceremony.jpg", "crew-rooftop.jpg"],
     structure: "hdg-column.jpg",
     inverter: "havells-inverter.jpg",
+    /** Large photo on the Structure page (callouts are drawn for known photos). */
+    structureHero: "elevated-array-terrace.jpg",
+    gallery: [
+      { file: "elevated-garden.jpg", caption: "A raised array over a terrace garden" },
+      { file: "mukherjee-nagar.jpg", caption: "Mukherjee Nagar: the terrace stays usable" },
+      { file: "chota-bangarda.jpg", caption: "Chota Bangarda Road: a clean cable path" },
+      { file: "terrace-shade.jpg", caption: "A cooler, shaded terrace in summer" },
+      { file: "family-handover.jpg", caption: "Handover day with the family" },
+      { file: "wide-elevated-array.jpg", caption: "A larger raised array, same engineering" },
+      { file: "metal-roof-array.jpg", caption: "Solar on a metal-sheet roof" },
+    ] as { file: string; caption: string }[],
   },
-  pages: [
-    ...CORE_PAGES.map((id) => ({ id, on: true })),
-    ...OPTIONAL_PAGES.map((id) => ({ id, on: false })),
-  ] as { id: PageId; on: boolean; design?: "bold" | "clean" | "royal" }[],
+  pages: PAGE_ORDER.map((id) => ({ id, on: CORE_PAGES.includes(id) })) as { id: PageId; on: boolean; design?: "bold" | "clean" | "royal" }[],
 };
 
 export type QuoteData = typeof DEFAULT_QUOTE;
@@ -313,10 +340,16 @@ export function mergeQuote<T>(base: T, over: unknown): T {
 export function resolveQuote(templateData: unknown, quoteData: unknown): QuoteData {
   const withTemplate = mergeQuote(DEFAULT_QUOTE, templateData ?? {});
   const q = mergeQuote(withTemplate, quoteData ?? {});
-  // Pages: keep the saved order, add any new page ids at the end.
-  const known = new Set(q.pages.map((p) => p.id));
-  for (const id of [...CORE_PAGES, ...OPTIONAL_PAGES]) if (!known.has(id)) q.pages.push({ id, on: CORE_PAGES.includes(id) });
+  // Pages: keep the saved order. A page added to the app later goes in after
+  // the page it follows in PAGE_ORDER, switched on only if it is a core page.
   q.pages = q.pages.filter((p) => p.id in PAGE_LABELS);
+  for (const id of PAGE_ORDER) {
+    if (q.pages.some((p) => p.id === id)) continue;
+    const before = PAGE_ORDER.slice(0, PAGE_ORDER.indexOf(id)).reverse();
+    // The closing page always goes last; others go after the page they follow.
+    const anchor = id === "thanks" ? q.pages.length - 1 : (before.map((b) => q.pages.findIndex((p) => p.id === b)).find((i) => i >= 0) ?? -1);
+    q.pages.splice(anchor + 1, 0, { id, on: CORE_PAGES.includes(id) });
+  }
   return q;
 }
 

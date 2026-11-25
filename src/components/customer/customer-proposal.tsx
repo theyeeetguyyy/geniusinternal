@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { logoFor, PHOTO, type DocContext } from "@/components/quote-doc/parts";
 import { computeQuote, fillTokens, makeTokens, plainText, qrPath, upiLink, type SubsidyRules } from "@/lib/quote/compute";
 import type { QuoteData } from "@/lib/quote/defaults";
+import { PHOTO_ASPECT, STRUCTURE_SPOTS, isElevated, structureCallouts, type StructureSpec } from "@/lib/quote/structure";
 import { lakh, num, rupee } from "@/lib/quote/engine/util.js";
 import { Plant3D } from "./plant-3d";
 
@@ -139,6 +140,13 @@ export function CustomerProposal({ data, ctx, rules, token }: { data: QuoteData;
           </ul>
         </Section>
 
+        {/* Structure walk-through (only for raised structures, where the photo matches) */}
+        {isElevated(q.site.clearHeightFt) && STRUCTURE_SPOTS[q.photos.structureHero] ? (
+          <Section eyebrow="Structure" title="Built to last">
+            <StructureWalk hero={q.photos.structureHero} spec={q.system.structure as StructureSpec} clear={Number(q.site.clearHeightFt)} />
+          </Section>
+        ) : null}
+
         {/* Why us */}
         <Section eyebrow="About us" title="Indore's rooftop solar team">
           <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2">
@@ -267,6 +275,65 @@ export function CustomerProposal({ data, ctx, rules, token }: { data: QuoteData;
           </a>
         </div>
       </nav>
+    </div>
+  );
+}
+
+/** Photo with numbered points and zoom circles: the same walk-through as the PDF page. */
+function StructureWalk({ hero, spec, clear }: { hero: string; spec: StructureSpec; clear: number }) {
+  const spots = STRUCTURE_SPOTS[hero] ?? [];
+  const items = structureCallouts(spec);
+  const aspect = PHOTO_ASPECT[hero] ?? 3 / 4;
+  const D = 76; // circle size in px
+  const ratio = 3.36; // photo width / circle size, as on the printed page
+  return (
+    <div>
+      <div className="relative overflow-hidden rounded-2xl" style={{ aspectRatio: String(aspect) }}>
+        <img src={PHOTO(hero)} alt="Our elevated solar structure on an Indore terrace" className="absolute inset-0 size-full object-cover" loading="lazy" />
+        {spots.map((sp, i) => (
+          <span
+            key={i}
+            className="absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#f5a300] text-[13px] font-bold text-[#0c1a35] shadow-md"
+            style={{ left: `${sp.x * 100}%`, top: `${sp.y * 100}%` }}
+          >
+            {i + 1}
+          </span>
+        ))}
+        {clear ? (
+          <span className="absolute top-3 left-3 rounded-full bg-[#0c1a35]/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+            {clear} ft clear height
+          </span>
+        ) : null}
+      </div>
+      <ul className="mt-4 space-y-3">
+        {items.map((it, i) => {
+          const sp = spots[i];
+          const w = D * ratio * (sp?.zoom ?? 1);
+          const h = w / aspect;
+          return (
+            <li key={it.title} className="flex items-center gap-3.5">
+              <span className="relative shrink-0 overflow-hidden rounded-full border-[3px] border-[#f5a300] bg-[#f3f5f9] shadow-sm" style={{ width: D, height: D }}>
+                {sp ? (
+                  <img
+                    src={PHOTO(hero)}
+                    alt=""
+                    loading="lazy"
+                    className="absolute max-w-none"
+                    style={{ width: w, height: h, left: D / 2 - 3 - sp.x * w, top: D / 2 - 3 - sp.y * h }}
+                  />
+                ) : null}
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-sm font-semibold">
+                  <span className="flex size-5 items-center justify-center rounded-full bg-[#f5a300] text-[11px] font-bold text-[#0c1a35]">{i + 1}</span>
+                  {it.title}
+                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-[#667089]">{it.body}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

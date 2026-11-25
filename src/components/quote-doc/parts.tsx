@@ -41,6 +41,11 @@ const LOGO_FILES: Record<string, string> = {
   polycab: "/quote/logos/color-polycab.png",
   "rr kabel": "/quote/logos/color-rr-kabel.png",
   rr: "/quote/logos/color-rr-kabel.png",
+  vikram: "/quote/logos/color-vikram-solar.png",
+  waaree: "/quote/logos/color-waaree.png",
+  growatt: "/quote/logos/color-growatt.png",
+  sofar: "/quote/logos/color-sofar.png",
+  sungrow: "/quote/logos/color-sungrow.png",
 };
 
 /** Brand logo for a make like "Adani Solar" or "Havells (Enviro)". */

@@ -1,11 +1,12 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 
 import { DESIGNS, type Design } from "@/components/quote-doc/parts";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -473,12 +474,14 @@ function TextSection({ b }: Props) {
     ["cover", "Cover"],
     ["about", "About us"],
     ["system", "Your system"],
+    ["structure", "Structure"],
     ["components", "Components"],
     ["price", "Price"],
     ["savings", "Savings"],
     ["journey", "Process"],
     ["warranty", "Warranty"],
     ["accept", "Order"],
+    ["gallery", "Our work"],
   ];
   return (
     <Grid>
@@ -493,13 +496,18 @@ function TextSection({ b }: Props) {
         </div>
       ))}
       <AreaF b={b} path="copy.note.body" label="Proprietor's note (About page)" rows={4} />
+      <TextF b={b} path="copy.thanks.title" label="Thank-you page: title" span />
+      <AreaF b={b} path="copy.thanks.body" label="Thank-you page: message" rows={3} />
       <TextF b={b} path="copy.tagline" label="Closing line" span />
     </Grid>
   );
 }
 
 function PhotosSection({ q, setData }: Props) {
-  const pick = (slot: "cover" | "structure", file: string) => setData((d) => ({ ...d, photos: { ...d.photos, [slot]: file } }));
+  const pick = (slot: "cover" | "structure" | "structureHero", file: string) => setData((d) => ({ ...d, photos: { ...d.photos, [slot]: file } }));
+  const gallery = q.photos.gallery ?? [];
+  const setGallery = (fn: (g: { file: string; caption: string }[]) => { file: string; caption: string }[]) =>
+    setData((d) => ({ ...d, photos: { ...d.photos, gallery: fn([...(d.photos.gallery ?? [])]) } }));
   const pickAbout = (i: number, file: string) =>
     setData((d) => {
       const about = [...(d.photos.about ?? [])];
@@ -510,9 +518,43 @@ function PhotosSection({ q, setData }: Props) {
     <div className="space-y-3">
       <PhotoPicker label="Cover photo" value={q.photos.cover} onPick={(f) => pick("cover", f)} />
       <PhotoPicker label="Structure photo (Components page)" value={q.photos.structure} onPick={(f) => pick("structure", f)} />
+      <PhotoPicker
+        label="Structure page photo (zoom-in circles are drawn on the first photo; other photos show without them)"
+        value={q.photos.structureHero}
+        onPick={(f) => pick("structureHero", f)}
+      />
       {[0, 1, 2].map((i) => (
         <PhotoPicker key={i} label={`About page photo ${i + 1}`} value={q.photos.about?.[i] ?? ""} onPick={(f) => pickAbout(i, f)} />
       ))}
+      <div className="space-y-2 rounded-lg border p-2">
+        <div className="flex items-center justify-between">
+          <Label className="text-xs">Our work page photos (wide photos take two spaces, 9 spaces in all)</Label>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={gallery.length >= 9}
+            onClick={() => setGallery((g) => [...g, { file: "elevated-array-owner.jpg", caption: "" }])}
+          >
+            <Plus /> Add
+          </Button>
+        </div>
+        {gallery.map((g, i) => (
+          <div key={i} className="space-y-1 rounded-md bg-muted/40 p-1.5">
+            <div className="flex items-center gap-1.5">
+              <Input
+                value={g.caption}
+                placeholder="Caption"
+                className="h-7 text-xs"
+                onChange={(e) => setGallery((list) => list.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x)))}
+              />
+              <Button size="icon-xs" variant="ghost" aria-label="Remove photo" onClick={() => setGallery((list) => list.filter((_, j) => j !== i))}>
+                <X />
+              </Button>
+            </div>
+            <PhotoPicker label="" value={g.file} onPick={(f) => setGallery((list) => list.map((x, j) => (j === i ? { ...x, file: f } : x)))} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -520,8 +562,8 @@ function PhotosSection({ q, setData }: Props) {
 function PhotoPicker({ label, value, onPick }: { label: string; value: string; onPick: (f: string) => void }) {
   return (
     <div>
-      <Label className="text-xs">{label}</Label>
-      <div className="mt-1 flex gap-1.5 overflow-x-auto pb-1">
+      {label ? <Label className="text-xs">{label}</Label> : null}
+      <div className={cn("flex gap-1.5 overflow-x-auto pb-1", label && "mt-1")}>
         {PHOTOS.map((f) => (
           <button
             key={f}

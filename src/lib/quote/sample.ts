@@ -39,6 +39,8 @@ export const SAMPLE_COMPANY: CompanyInfo = {
   phones: ["+91 98267 12299", "+91 78288 12299", "0731 400 4499"],
   address: ["G-1, Swarna Palace, Plot No. 1108", "Scheme No. 114, Part 1, Vijay Nagar", "Near MP Gramin Bank, Indore 452010"],
   hours: "Mon to Sat, 10 am to 7 pm",
+  whatsapp: "919826712299",
+  maps: "https://maps.google.com/?cid=7477678490696461002",
   serviceArea: ["Indore", "Mhow", "Rau", "Pithampur", "Sanwer", "Dewas", "Ujjain", "Dhar"],
   yearsInBusiness: 20,
   credentials: [

@@ -25,6 +25,8 @@ export type CompanyInfo = {
   credentials?: { title: string; body: string }[];
   brands?: string[];
   stats?: { installations?: number | null; kwInstalled?: number | null; googleRating?: number | null; googleReviews?: number | null };
+  /** Google Maps link to the office (QR on the closing page). */
+  maps?: string;
 };
 
 export type BankInfo = { holder?: string; account?: string; bank?: string; branch?: string; ifsc?: string; upiId?: string };

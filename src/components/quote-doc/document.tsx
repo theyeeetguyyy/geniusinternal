@@ -7,17 +7,21 @@ import type { Design, DocContext, PageProps } from "./parts";
 import { About, Components, Cover, System } from "./pages-1";
 import { Journey, Price, Savings } from "./pages-2";
 import { Accept, Bom, Compare, Drawings, Site, Warranty } from "./pages-3";
+import { Gallery, Structure, Thanks } from "./pages-4";
 
 const PAGES: Record<PageId, (p: PageProps) => React.ReactNode> = {
   cover: Cover,
   about: About,
   system: System,
+  structure: Structure,
   components: Components,
   price: Price,
   savings: Savings,
   journey: Journey,
   warranty: Warranty,
   accept: Accept,
+  thanks: Thanks,
+  gallery: Gallery,
   site: Site,
   drawings: Drawings,
   bom: Bom,
