@@ -11,7 +11,7 @@ import { PAGE_LABELS, type PageId, type QuoteData } from "@/lib/quote/defaults";
 const A4_PX = (210 / 25.4) * 96; // page width in CSS px
 
 /** The real document, scaled to fit. Pages whose content runs past the bottom get a red outline. */
-export function DocPreview({ data, ctx, rules }: { data: QuoteData; ctx: DocContext; rules?: SubsidyRules }) {
+export function DocPreview({ data, ctx, rules, focusPage }: { data: QuoteData; ctx: DocContext; rules?: SubsidyRules; focusPage?: PageId }) {
   const wrap = useRef<HTMLDivElement>(null);
   const doc = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.6);
@@ -27,6 +27,15 @@ export function DocPreview({ data, ctx, rules }: { data: QuoteData; ctx: DocCont
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Show the page that belongs to the step being edited.
+  useEffect(() => {
+    if (!focusPage) return;
+    const t = setTimeout(() => {
+      doc.current?.querySelector(`.qd-page[data-page="${focusPage}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [focusPage]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {

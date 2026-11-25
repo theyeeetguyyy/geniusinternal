@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { inr } from "@/lib/format";
 import type { Calc } from "@/lib/quote/compute";
-import { PAGE_LABELS, type QuoteData } from "@/lib/quote/defaults";
+import { PAGE_LABELS, type PageId, type QuoteData } from "@/lib/quote/defaults";
 import { byKind, inverterFromProduct, moduleFromProduct, type Product } from "@/lib/queries/products";
 import { cn } from "@/lib/utils";
 import { AreaF, Grid, LinesF, NumF, RowsF, SelectF, TextF, ToggleF, type Bind } from "./fields";
@@ -26,92 +26,119 @@ export const PHOTOS = [
 
 type Props = { q: QuoteData; c: Calc; b: Bind; catalogue: Product[] | undefined; setData: (fn: (d: QuoteData) => QuoteData) => void };
 
-export function EditorSections(p: Props) {
+export type StepId = "customer" | "system" | "price" | "payment" | "design" | "content" | "photos";
+
+/** Editor steps, in the order a salesperson fills a quote. page = preview page to show. */
+export const STEPS: { id: StepId; label: string; hint: string; page: PageId }[] = [
+  { id: "customer", label: "Customer", hint: "Name, contact, who prepared it", page: "cover" },
+  { id: "system", label: "System", hint: "Panels, inverter, structure, roof", page: "system" },
+  { id: "price", label: "Price", hint: "Price lines, GST, subsidy, savings", page: "price" },
+  { id: "payment", label: "Payment", hint: "Stages and bank loan", page: "price" },
+  { id: "design", label: "Design", hint: "Look and which pages to include", page: "cover" },
+  { id: "content", label: "Wording", hint: "Titles, components list, warranty, terms", page: "components" },
+  { id: "photos", label: "Photos", hint: "Cover and page photos", page: "about" },
+];
+
+export function StepBody({ step, ...p }: Props & { step: StepId }) {
+  switch (step) {
+    case "customer":
+      return <ClientSection {...p} />;
+    case "system":
+      return (
+        <div className="space-y-5">
+          <SystemSection {...p} />
+          <Sub title="Site details">
+            <SiteSection {...p} />
+          </Sub>
+        </div>
+      );
+    case "price":
+      return (
+        <div className="space-y-5">
+          <PriceSection {...p} />
+          <Sub title="Savings assumptions">
+            <SavingsSection {...p} />
+          </Sub>
+        </div>
+      );
+    case "payment":
+      return <PaymentSection {...p} />;
+    case "design":
+      return <PagesSection {...p} />;
+    case "content":
+      return (
+        <Accordion type="multiple" defaultValue={["text"]} className="w-full">
+          <Section id="text" title="Titles and intros">
+            <TextSection {...p} />
+          </Section>
+          <Section id="bom" title="Components list">
+            <Grid>
+              <RowsF
+                b={p.b}
+                path="bom"
+                label="Rows (Components page shows the first 9; Bill of materials page shows all)"
+                cols={[
+                  { key: "item", label: "Item", width: "col-span-3" },
+                  { key: "make", label: "Brand", width: "col-span-3" },
+                  { key: "spec", label: "Specification", type: "area" },
+                  { key: "warranty", label: "Warranty", width: "col-span-3" },
+                  { key: "qty", label: "Qty", width: "col-span-3" },
+                ]}
+                blank={{ item: "", spec: "", make: "", qty: "1 no", warranty: "" }}
+                hint="Tokens like {count}, {kwp}, {watt}, {inverterKw} fill in automatically."
+              />
+            </Grid>
+          </Section>
+          <Section id="warranty" title="Warranty and service">
+            <Grid>
+              <RowsF
+                b={p.b}
+                path="warranty"
+                label="Warranty rows"
+                cols={[
+                  { key: "label", label: "What", width: "col-span-4" },
+                  { key: "years", label: "Years", type: "number", width: "col-span-2" },
+                  { key: "by", label: "Given by / note" },
+                ]}
+                blank={{ label: "", years: 5, by: "" }}
+              />
+              <NumF b={p.b} path="service.responseHours" label="Response time" suffix="hours" />
+              <AreaF b={p.b} path="service.exclusions" label="Not covered" rows={2} />
+            </Grid>
+          </Section>
+          <Section id="scope" title="Process, scope and terms">
+            <Grid>
+              <RowsF
+                b={p.b}
+                path="journey"
+                label="Steps"
+                cols={[
+                  { key: "title", label: "Step", width: "col-span-4" },
+                  { key: "days", label: "Time", width: "col-span-2" },
+                  { key: "detail", label: "Detail", type: "area" },
+                ]}
+                blank={{ title: "", detail: "", days: "", owner: "us" }}
+              />
+              <LinesF b={p.b} path="scope.ours" label="We take care of" />
+              <LinesF b={p.b} path="scope.client" label="We need from you" />
+              <LinesF b={p.b} path="scope.exclusions" label="Not included" />
+              <LinesF b={p.b} path="documents" label="Documents needed" />
+              <LinesF b={p.b} path="terms" label="Terms" hint="{validDays} fills in the validity." />
+            </Grid>
+          </Section>
+        </Accordion>
+      );
+    case "photos":
+      return <PhotosSection {...p} />;
+  }
+}
+
+function Sub({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Accordion type="multiple" defaultValue={["client", "system", "price"]} className="w-full">
-      <Section id="client" title="Client and proposal">
-        <ClientSection {...p} />
-      </Section>
-      <Section id="system" title="System and products">
-        <SystemSection {...p} />
-      </Section>
-      <Section id="price" title="Price, GST and subsidy">
-        <PriceSection {...p} />
-      </Section>
-      <Section id="payment" title="Payment stages and loan">
-        <PaymentSection {...p} />
-      </Section>
-      <Section id="pages" title="Design and pages">
-        <PagesSection {...p} />
-      </Section>
-      <Section id="site" title="Site details">
-        <SiteSection {...p} />
-      </Section>
-      <Section id="savings" title="Savings assumptions">
-        <SavingsSection {...p} />
-      </Section>
-      <Section id="bom" title="Components list">
-        <Grid>
-          <RowsF
-            b={p.b}
-            path="bom"
-            label="Rows (Components page shows the first 9; Bill of materials page shows all)"
-            cols={[
-              { key: "item", label: "Item", width: "col-span-3" },
-              { key: "make", label: "Brand", width: "col-span-3" },
-              { key: "spec", label: "Specification", type: "area" },
-              { key: "warranty", label: "Warranty", width: "col-span-3" },
-              { key: "qty", label: "Qty", width: "col-span-3" },
-            ]}
-            blank={{ item: "", spec: "", make: "", qty: "1 no", warranty: "" }}
-            hint="Tokens like {count}, {kwp}, {watt}, {inverterKw} fill in automatically."
-          />
-        </Grid>
-      </Section>
-      <Section id="warranty" title="Warranty and service">
-        <Grid>
-          <RowsF
-            b={p.b}
-            path="warranty"
-            label="Warranty rows"
-            cols={[
-              { key: "label", label: "What", width: "col-span-4" },
-              { key: "years", label: "Years", type: "number", width: "col-span-2" },
-              { key: "by", label: "Given by / note" },
-            ]}
-            blank={{ label: "", years: 5, by: "" }}
-          />
-          <NumF b={p.b} path="service.responseHours" label="Response time" suffix="hours" />
-          <AreaF b={p.b} path="service.exclusions" label="Not covered" rows={2} />
-        </Grid>
-      </Section>
-      <Section id="text" title="Wording on pages">
-        <TextSection {...p} />
-      </Section>
-      <Section id="scope" title="Process, scope and terms">
-        <Grid>
-          <RowsF
-            b={p.b}
-            path="journey"
-            label="Steps"
-            cols={[
-              { key: "title", label: "Step", width: "col-span-4" },
-              { key: "days", label: "Time", width: "col-span-2" },
-              { key: "detail", label: "Detail", type: "area" },
-            ]}
-            blank={{ title: "", detail: "", days: "", owner: "us" }}
-          />
-          <LinesF b={p.b} path="scope.ours" label="We take care of" />
-          <LinesF b={p.b} path="scope.client" label="We need from you" />
-          <LinesF b={p.b} path="scope.exclusions" label="Not included" />
-          <LinesF b={p.b} path="documents" label="Documents needed" />
-          <LinesF b={p.b} path="terms" label="Terms" hint="{validDays} fills in the validity." />
-        </Grid>
-      </Section>
-      <Section id="photos" title="Photos">
-        <PhotosSection {...p} />
-      </Section>
-    </Accordion>
+    <div>
+      <p className="eyebrow mb-2 border-t pt-4">{title}</p>
+      {children}
+    </div>
   );
 }
 

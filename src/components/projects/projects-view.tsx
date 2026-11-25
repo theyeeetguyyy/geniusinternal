@@ -1,11 +1,14 @@
 "use client";
 
-import { HardHat } from "lucide-react";
+import { HardHat, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { ToneBadge } from "@/components/badges";
 import { PageHeader } from "@/components/page-header";
+import { ProjectDialog } from "@/components/projects/project-dialog";
+import { Button } from "@/components/ui/button";
+import { useAccess } from "@/lib/access";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,6 +29,8 @@ export function ProjectsView() {
   const projects = useProjects(status);
   const stages = useProjectStages();
   const received = useReceived();
+  const access = useAccess();
+  const [newOpen, setNewOpen] = useState(false);
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -33,6 +38,12 @@ export function ProjectsView() {
         title="Projects"
         description="After the customer says yes: paperwork, DISCOM, installation, net meter and subsidy."
         actions={
+          <>
+          {access.canAny("projects.create", "projects.manage") ? (
+            <Button onClick={() => setNewOpen(true)}>
+              <Plus /> New project
+            </Button>
+          ) : null}
           <Select value={status} onValueChange={setStatus}>
             <SelectTrigger className="w-36">
               <SelectValue />
@@ -45,6 +56,7 @@ export function ProjectsView() {
               <SelectItem value="all">All</SelectItem>
             </SelectContent>
           </Select>
+          </>
         }
       />
       {projects.isPending ? (
@@ -100,6 +112,7 @@ export function ProjectsView() {
           </div>
         </div>
       )}
+      {newOpen ? <ProjectDialog project={null} onClose={() => setNewOpen(false)} /> : null}
     </div>
   );
 }

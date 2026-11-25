@@ -1,13 +1,16 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, FileText, IndianRupee, Phone, Plus } from "lucide-react";
+import { ArrowLeft, Check, FileText, IndianRupee, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { PaymentDialog } from "@/components/accounts/payment-dialog";
+import { confirm } from "@/components/confirm";
+import { ProjectDialog, STATUS_LABEL, STATUS_TONE } from "@/components/projects/project-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ToneBadge } from "@/components/badges";
 import { MovementsTableForProject } from "@/components/projects/project-material";
 import { Timeline } from "@/components/leads/timeline";
@@ -37,6 +40,8 @@ function Detail({ p }: { p: Project }) {
   const qc = useQueryClient();
   const stages = useProjectStages();
   const [payOpen, setPayOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const router = useRouter();
   const [note, setNote] = useState("");
   const [f, setF] = useState({
     pmsg_application_no: p.pmsg_application_no ?? "",
@@ -74,6 +79,32 @@ function Detail({ p }: { p: Project }) {
     const { error } = await supabaseBrowser().from("projects").update(patch).eq("id", p.id);
     if (error) return toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["projects"] });
+  }
+
+  async function moveStage(to: string) {
+    const from = p.stage_id;
+    const fromName = stages.data?.find((x) => x.id === from)?.name ?? "current stage";
+    const toName = stages.data?.find((x) => x.id === to)?.name ?? "new stage";
+    const ok = await confirm({ title: `Move to "${toName}"?`, description: `From "${fromName}". Everyone sees the new stage on the projects board.`, confirmText: "Move" });
+    if (!ok) return;
+    await update({ stage_id: to });
+    toast.success(`Moved to ${toName}`, { action: from ? { label: "Undo", onClick: () => void update({ stage_id: from }) } : undefined });
+  }
+
+  async function setStatus(status: string) {
+    const label = { active: "active", on_hold: "on hold", completed: "completed", cancelled: "cancelled" }[status] ?? status;
+    if (!(await confirm({ title: `Mark project ${label}?`, confirmText: "Yes" }))) return;
+    await update({ status });
+    toast.success(`Project ${label}`);
+  }
+
+  async function removeProject() {
+    if (!(await confirm({ title: `Delete project ${p.code}?`, description: "Its timeline goes too. Payments stay in Accounts. This cannot be undone.", confirmText: "Delete", destructive: true }))) return;
+    const { error } = await supabaseBrowser().from("projects").delete().eq("id", p.id);
+    if (error) return toast.error(error.message);
+    toast.success("Project deleted");
+    qc.invalidateQueries({ queryKey: ["projects"] });
+    router.push("/projects");
   }
 
   async function saveDetails() {
@@ -127,6 +158,35 @@ function Detail({ p }: { p: Project }) {
                 </Link>
               </Button>
             ) : null}
+            {canEdit ? (
+              <>
+                <Button variant="outline" onClick={() => setEditOpen(true)}>
+                  <Pencil /> Edit
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <ToneBadge color={STATUS_TONE[p.status]}>{STATUS_LABEL[p.status]}</ToneBadge>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {Object.entries(STATUS_LABEL).map(([k, v]) => (
+                      <DropdownMenuItem key={k} disabled={k === p.status} onSelect={() => void setStatus(k)}>
+                        {v}
+                      </DropdownMenuItem>
+                    ))}
+                    {access.isOwner ? (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="destructive" onSelect={() => void removeProject()}>
+                          <Trash2 /> Delete project
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            ) : null}
             {access.canAny("payments.record", "accounts.manage") ? (
               <Button onClick={() => setPayOpen(true)}>
                 <IndianRupee /> Record payment
@@ -151,7 +211,7 @@ function Detail({ p }: { p: Project }) {
               key={s.id}
               type="button"
               disabled={!canEdit || active}
-              onClick={() => void update({ stage_id: s.id })}
+              onClick={() => void moveStage(s.id)}
               className={cn(
                 "flex min-w-fit flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] whitespace-nowrap",
                 active ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground hover:bg-muted",
@@ -238,6 +298,7 @@ function Detail({ p }: { p: Project }) {
         </aside>
       </div>
       {payOpen ? <PaymentDialog projectId={p.id} onClose={() => setPayOpen(false)} /> : null}
+      {editOpen ? <ProjectDialog project={p} onClose={() => setEditOpen(false)} /> : null}
     </div>
   );
 }

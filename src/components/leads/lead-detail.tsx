@@ -261,7 +261,14 @@ function StageStepper({ lead }: { lead: Lead }) {
             <button
               key={s.id}
               type="button"
-              onClick={() => !active && update.mutate({ stage_id: s.id })}
+              onClick={() => {
+                if (active) return;
+                const from = lead.stage_id;
+                update.mutate(
+                  { stage_id: s.id },
+                  { onSuccess: () => toast.success(`Moved to ${s.name}`, { action: { label: "Undo", onClick: () => update.mutate({ stage_id: from }) } }) },
+                );
+              }}
               className={cn(
                 "flex min-w-fit flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] whitespace-nowrap transition-colors",
                 active ? "bg-primary font-medium text-primary-foreground" : done ? "text-foreground hover:bg-muted" : "text-muted-foreground hover:bg-muted",

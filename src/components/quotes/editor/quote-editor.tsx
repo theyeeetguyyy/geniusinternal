@@ -44,7 +44,7 @@ import { cn } from "@/lib/utils";
 import { getPath, setPath, type Bind } from "./fields";
 import { DocPreview } from "./preview";
 import { render3d, sceneKeyOf, signedRenderUrl, uploadRender, type StoredRenders } from "./render3d";
-import { DesignSwatch, EditorSections } from "./sections";
+import { DesignSwatch, STEPS, StepBody, type StepId } from "./sections";
 import { ShareDialog } from "./share-dialog";
 
 export function QuoteEditor() {
@@ -84,6 +84,9 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
   const [save, setSave] = useState<SaveState>("saved");
   const [status, setStatus] = useState(row.status);
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  const [step, setStep] = useState<StepId>("customer");
+  const stepIndex = STEPS.findIndex((s) => s.id === step);
+  const currentStep = STEPS[stepIndex]!;
   const [shareOpen, setShareOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const canEdit = row.owner_id === access.userId || access.can("quotes.edit_all");
@@ -369,14 +372,50 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
       </div>
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[440px_1fr]">
-        <aside className={cn("min-h-0 overflow-y-auto border-r bg-background px-4 py-2", tab === "preview" && "hidden lg:block")}>
-          {!canEdit ? <p className="my-2 rounded-lg bg-muted p-2 text-xs">View only: this quote belongs to someone else.</p> : null}
-          <fieldset disabled={!canEdit} className="contents">
-            <EditorSections q={data} c={c} b={b} catalogue={catalogue.data} setData={setData} />
-          </fieldset>
+        <aside className={cn("flex min-h-0 flex-col border-r bg-background", tab === "preview" && "hidden lg:flex")}>
+          <nav className="flex shrink-0 gap-1 overflow-x-auto border-b px-2 py-2" aria-label="Quote steps">
+            {STEPS.map((s, i) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setStep(s.id)}
+                className={cn(
+                  "flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
+                  step === s.id ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <span className={cn("flex size-4.5 items-center justify-center rounded-full text-[10px] font-semibold", step === s.id ? "bg-sun text-sun-foreground" : "bg-muted text-muted-foreground")}>{i + 1}</span>
+                {s.label}
+              </button>
+            ))}
+          </nav>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+            {!canEdit ? <p className="mb-3 rounded-lg bg-muted p-2 text-xs">View only: this quote belongs to someone else.</p> : null}
+            <p className="mb-3 text-xs text-muted-foreground">{currentStep.hint}</p>
+            <fieldset disabled={!canEdit} className="contents">
+              <StepBody step={step} q={data} c={c} b={b} catalogue={catalogue.data} setData={setData} />
+            </fieldset>
+          </div>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t px-4 py-2">
+            <Button variant="ghost" size="sm" disabled={stepIndex === 0} onClick={() => setStep(STEPS[stepIndex - 1]!.id)}>
+              Back
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Step {stepIndex + 1} of {STEPS.length}
+            </span>
+            {stepIndex < STEPS.length - 1 ? (
+              <Button size="sm" onClick={() => setStep(STEPS[stepIndex + 1]!.id)}>
+                Next: {STEPS[stepIndex + 1]!.label}
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => setShareOpen(true)}>
+                Share with customer
+              </Button>
+            )}
+          </div>
         </aside>
         <section className={cn("min-h-0", tab === "edit" && "hidden lg:block")}>
-          <DocPreview data={data} ctx={ctx} rules={rules} />
+          <DocPreview data={data} ctx={ctx} rules={rules} focusPage={currentStep.page} />
         </section>
       </div>
       <ShareDialog open={shareOpen} onOpenChange={setShareOpen} row={row} clientPhone={data.client.phone} clientName={data.client.shortName || data.client.name} />
