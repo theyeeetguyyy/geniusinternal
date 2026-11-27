@@ -1,36 +1,37 @@
 "use client";
 
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine } from "lucide-react";
+import { ArrowLeftRight, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { useAccess } from "@/lib/access";
+import { useWarehouses } from "@/lib/queries/inventory";
+import { AdjustDialog } from "./adjust-dialog";
 import { InventoryTabs } from "./inventory-tabs";
 import { MovementsTable } from "./movements-table";
-import { StockDialog } from "./stock-dialog";
 import { TransferDialog } from "./transfer-dialog";
 
 export function StockView() {
   const access = useAccess();
-  const [moving, setMoving] = useState<"in" | "out" | null>(null);
+  const warehouses = useWarehouses();
+  const [adjust, setAdjust] = useState(false);
   const [transfer, setTransfer] = useState(false);
   return (
     <div className="mx-auto max-w-[1500px]">
       <PageHeader
         title="Inventory"
-        description="Every stock entry, newest first. Entries are never edited: use Undo to correct a mistake."
+        description="Every change to stock, newest first. Click a purchase or sale to open it. Nothing here is ever erased."
         actions={
           access.can("inventory.adjust") ? (
             <>
-              <Button variant="outline" onClick={() => setTransfer(true)}>
-                <ArrowLeftRight /> Move between locations
-              </Button>
-              <Button variant="outline" onClick={() => setMoving("out")}>
-                <ArrowUpFromLine /> Stock out
-              </Button>
-              <Button onClick={() => setMoving("in")}>
-                <ArrowDownToLine /> Stock in
+              {(warehouses.data?.length ?? 0) > 1 ? (
+                <Button variant="outline" onClick={() => setTransfer(true)}>
+                  <ArrowLeftRight /> Move between godowns
+                </Button>
+              ) : null}
+              <Button variant="outline" onClick={() => setAdjust(true)}>
+                <SlidersHorizontal /> Correct stock
               </Button>
             </>
           ) : null
@@ -38,7 +39,7 @@ export function StockView() {
       />
       <InventoryTabs />
       <MovementsTable />
-      {moving ? <StockDialog dir={moving} onClose={() => setMoving(null)} /> : null}
+      {adjust ? <AdjustDialog onClose={() => setAdjust(false)} /> : null}
       {transfer ? <TransferDialog onClose={() => setTransfer(false)} /> : null}
     </div>
   );

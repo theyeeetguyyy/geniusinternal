@@ -1,12 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Copy, Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Copy, PackagePlus, Pencil, Plus, Power, SlidersHorizontal, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { ToneBadge } from "@/components/badges";
 import { confirm } from "@/components/confirm";
 import { DataTable, type Column } from "@/components/data-table";
 import { PageHeader } from "@/components/page-header";
@@ -15,19 +15,14 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdow
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useAccess } from "@/lib/access";
-import { inr, num } from "@/lib/format";
-import { useCategories, useCosts, useStock } from "@/lib/queries/inventory";
+import { inr, inrExact, num } from "@/lib/format";
+import { useCategories, useCosts, useStock, withGst } from "@/lib/queries/inventory";
 import { useAllProducts, type Product } from "@/lib/queries/products";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { AdjustDialog } from "./adjust-dialog";
 import { InventoryTabs } from "./inventory-tabs";
 import { ProductDialog } from "./product-dialog";
-import { StockDialog } from "./stock-dialog";
-
-/** SKU for a duplicated product (outside render: uses randomness). */
-function copySku(sku: string) {
-  return `${sku}-COPY-${Math.floor(Math.random() * 900 + 100)}`;
-}
 
 export function InventoryView() {
   const access = useAccess();
@@ -38,50 +33,62 @@ export function InventoryView() {
   const stock = useStock();
   const costs = useCosts();
   const [cat, setCat] = useState("all");
-  const [showInactive, setShowInactive] = useState(false);
+  const [lowOnly, setLowOnly] = useState(false);
+  const [showOff, setShowOff] = useState(false);
   const [editing, setEditing] = useState<Product | "new" | null>(null);
-  const [moving, setMoving] = useState<{ product?: Product; dir: "in" | "out" } | null>(null);
+  const [adjusting, setAdjusting] = useState<Product | null>(null);
   const manage = access.can("inventory.manage_products");
   const seeCost = access.can("inventory.view_costs");
 
+  const qtyOf = (p: Product) => Number(stock.data?.get(p.id)?.qty ?? 0);
+  const costOf = (p: Product) => costs.data?.get(p.id)?.cost_price;
+
   const rows = useMemo(
-    () => (products.data ?? []).filter((p) => (showInactive || p.active) && (cat === "all" || p.category_id === cat)),
-    [products.data, showInactive, cat],
+    () =>
+      (products.data ?? []).filter(
+        (p) => (showOff || p.active) && (cat === "all" || p.category_id === cat) && (!lowOnly || stock.data?.get(p.id)?.low),
+      ),
+    [products.data, showOff, cat, lowOnly, stock.data],
   );
 
-  const stockValue = useMemo(() => {
-    if (!costs.data || !stock.data) return null;
-    let v = 0;
+  const totals = useMemo(() => {
+    let value = 0;
+    let valueGst = 0;
     for (const p of products.data ?? []) {
-      const s = Number(stock.data.get(p.id)?.qty ?? 0);
-      const c = Number(costs.data.get(p.id)?.cost_price ?? 0);
-      if (s > 0) v += s * c;
+      if (!p.active || !p.track_stock) continue;
+      const q = Number(stock.data?.get(p.id)?.qty ?? 0);
+      const c = Number(costs.data?.get(p.id)?.cost_price ?? 0);
+      if (q > 0 && c > 0) {
+        value += q * c;
+        valueGst += q * withGst(c, Number(p.gst_rate));
+      }
     }
-    return v;
-  }, [costs.data, stock.data, products.data]);
-  const lowCount = [...(stock.data?.values() ?? [])].filter((s) => s.low).length;
-  const unpriced = (products.data ?? []).filter((p) => p.active && p.sell_price == null).length;
+    return { value, valueGst };
+  }, [products.data, stock.data, costs.data]);
+  const activeCount = products.data?.filter((p) => p.active).length ?? 0;
+  const lowCount = (products.data ?? []).filter((p) => p.active && stock.data?.get(p.id)?.low).length;
+  const noCost = seeCost && costs.data ? (products.data ?? []).filter((p) => p.active && p.track_stock && costs.data.get(p.id)?.cost_price == null).length : 0;
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["inventory"] });
 
   async function setActive(list: Product[], active: boolean) {
     const { error } = await supabaseBrowser().from("products").update({ active }).in("id", list.map((p) => p.id));
     if (error) return toast.error(error.message);
-    toast.success(`${list.length} product${list.length === 1 ? "" : "s"} ${active ? "switched on" : "switched off"}`);
+    toast.success(`${list.length} item${list.length === 1 ? "" : "s"} ${active ? "switched on" : "switched off"}`);
     refresh();
   }
 
   async function remove(list: Product[]) {
     const ok = await confirm({
-      title: list.length === 1 ? `Delete ${list[0]!.name}?` : `Delete ${list.length} products?`,
-      description: "Products with stock history cannot be deleted; switch them off instead. This cannot be undone.",
+      title: list.length === 1 ? `Delete ${list[0]!.name}?` : `Delete ${list.length} items?`,
+      description: "Items that were ever bought, sold or counted cannot be deleted; switch them off instead. This cannot be undone.",
       confirmText: "Delete",
       destructive: true,
     });
     if (!ok) return;
     const { error } = await supabaseBrowser().from("products").delete().in("id", list.map((p) => p.id));
     if (error) {
-      if (error.code === "23503") return toast.error("Some of these have stock or purchase history. Switch them off instead.");
+      if (error.code === "23503") return toast.error("Some of these have stock history. Switch them off instead.");
       return toast.error(error.message);
     }
     toast.success("Deleted");
@@ -89,29 +96,28 @@ export function InventoryView() {
   }
 
   async function duplicate(p: Product) {
-    const copy = {
-      sku: copySku(p.sku),
-      name: `${p.name} (copy)`,
-      brand: p.brand,
-      model: p.model,
-      category_id: p.category_id,
-      unit: p.unit,
-      hsn_code: p.hsn_code,
-      gst_rate: p.gst_rate,
-      sell_price: p.sell_price,
-      mrp: p.mrp,
-      specs: p.specs,
-      description: p.description,
-      track_stock: p.track_stock,
-      track_serials: p.track_serials,
-      reorder_level: p.reorder_level,
-    };
-    const { data, error } = await supabaseBrowser()
+    const sb = supabaseBrowser();
+    const { data, error } = await sb
       .from("products")
-      .insert(copy)
+      .insert({
+        sku: "", // next number
+        name: `${p.name} (copy)`,
+        brand: p.brand,
+        model: p.model,
+        category_id: p.category_id,
+        unit: p.unit,
+        hsn_code: p.hsn_code,
+        gst_rate: p.gst_rate,
+        specs: p.specs,
+        description: p.description,
+        track_stock: p.track_stock,
+        reorder_level: p.reorder_level,
+      })
       .select("*, category:product_categories(name, kind)")
       .single();
     if (error) return toast.error(error.message);
+    const c = costOf(p);
+    if (seeCost && c != null) await sb.from("product_costs").upsert({ product_id: data.id, cost_price: c });
     refresh();
     setEditing(data as unknown as Product);
   }
@@ -119,89 +125,106 @@ export function InventoryView() {
   const columns: Column<Product>[] = [
     {
       key: "name",
-      header: "Product",
+      header: "Item",
       sort: (p) => p.name,
       cell: (p) => (
         <div className={cn("min-w-0", !p.active && "opacity-50")}>
           <p className="truncate font-medium">{p.name}</p>
-          <p className="truncate font-mono text-[11px] text-muted-foreground">
-            {p.sku}
+          <p className="truncate text-[11px] text-muted-foreground">
+            <span className="font-mono">{p.sku}</span>
             {p.brand ? ` · ${p.brand}` : ""}
+            {!p.active ? " · switched off" : ""}
           </p>
         </div>
       ),
-      className: "max-w-[320px]",
+      className: "max-w-[340px]",
       csv: (p) => p.name,
     },
-    { key: "sku", header: "SKU", sort: (p) => p.sku, cell: () => null, className: "hidden", csv: (p) => p.sku },
-    { key: "cat", header: "Category", sort: (p) => p.category?.name ?? "", cell: (p) => <span className="text-muted-foreground">{p.category?.name}</span>, hide: "md" },
+    { key: "sku", header: "Code", sort: (p) => p.sku, cell: () => null, className: "hidden", csv: (p) => p.sku },
+    { key: "cat", header: "Category", hide: "md", sort: (p) => p.category?.name ?? "", cell: (p) => <span className="text-muted-foreground">{p.category?.name ?? "—"}</span> },
     {
       key: "stock",
       header: "In stock",
       align: "right",
-      sort: (p) => (p.track_stock ? Number(stock.data?.get(p.id)?.qty ?? 0) : null),
+      sort: (p) => (p.track_stock ? qtyOf(p) : null),
       cell: (p) => {
-        if (!p.track_stock) return <span className="text-xs text-muted-foreground">Not tracked</span>;
+        if (!p.track_stock) return <span className="text-xs text-muted-foreground">Not counted</span>;
         const s = stock.data?.get(p.id);
+        const q = qtyOf(p);
         return (
-          <span className={cn("inline-flex items-center gap-1", s?.low && "font-medium text-destructive")}>
-            {s?.low ? <AlertTriangle className="size-3.5" /> : null}
-            {num(Number(s?.qty ?? 0))} <span className="text-xs text-muted-foreground">{p.unit}</span>
+          <span className={cn("inline-flex items-center gap-1 font-medium", (s?.low || q < 0) && "text-destructive")}>
+            {s?.low || q < 0 ? <AlertTriangle className="size-3.5" /> : null}
+            {num(q)} <span className="text-xs font-normal text-muted-foreground">{p.unit}</span>
           </span>
         );
       },
-    },
-    {
-      key: "price",
-      header: "Selling",
-      align: "right",
-      sort: (p) => p.sell_price,
-      cell: (p) => (p.sell_price != null ? inr(p.sell_price) : <ToneBadge color="amber">Set price</ToneBadge>),
+      csv: (p) => (p.track_stock ? qtyOf(p) : ""),
     },
     ...(seeCost
       ? ([
-          { key: "cost", header: "Cost", align: "right", hide: "md", sort: (p) => costs.data?.get(p.id)?.cost_price ?? null, cell: (p) => inr(costs.data?.get(p.id)?.cost_price) },
           {
-            key: "margin",
-            header: "Margin",
+            key: "cost",
+            header: "Cost",
             align: "right",
-            hide: "lg",
-            sort: (p) => {
-              const c = costs.data?.get(p.id)?.cost_price;
-              return p.sell_price && c ? ((p.sell_price - c) / p.sell_price) * 100 : null;
-            },
-            cell: (p) => {
-              const c = costs.data?.get(p.id)?.cost_price;
-              if (!p.sell_price || c == null) return "—";
-              const m = ((p.sell_price - c) / p.sell_price) * 100;
-              return <span className={cn(m < 10 && "text-destructive")}>{m.toFixed(0)}%</span>;
-            },
+            sort: (p) => costOf(p) ?? null,
+            cell: (p) => (costOf(p) != null ? inrExact(costOf(p)) : <span className="text-xs text-muted-foreground">Not set</span>),
           },
         ] as Column<Product>[])
       : []),
-    { key: "gst", header: "GST", align: "right", hide: "lg", sort: (p) => p.gst_rate, cell: (p) => `${p.gst_rate}%` },
+    { key: "gst", header: "GST", align: "right", hide: "sm", sort: (p) => Number(p.gst_rate), cell: (p) => <span className="text-muted-foreground">{num(Number(p.gst_rate))}%</span> },
+    ...(seeCost
+      ? ([
+          {
+            key: "costgst",
+            header: "Cost + GST",
+            align: "right",
+            sort: (p) => (costOf(p) != null ? withGst(Number(costOf(p)), Number(p.gst_rate)) : null),
+            cell: (p) => (costOf(p) != null ? <span className="font-medium">{inrExact(withGst(Number(costOf(p)), Number(p.gst_rate)))}</span> : "—"),
+          },
+          {
+            key: "value",
+            header: "Stock value",
+            align: "right",
+            hide: "lg",
+            sort: (p) => (p.track_stock && costOf(p) != null ? qtyOf(p) * withGst(Number(costOf(p)), Number(p.gst_rate)) : null),
+            cell: (p) =>
+              p.track_stock && costOf(p) != null && qtyOf(p) > 0 ? <span className="text-muted-foreground">{inr(qtyOf(p) * withGst(Number(costOf(p)), Number(p.gst_rate)))}</span> : "—",
+          },
+        ] as Column<Product>[])
+      : []),
   ];
+
+  const summary = [
+    `${activeCount} item${activeCount === 1 ? "" : "s"}`,
+    lowCount ? `${lowCount} running low` : "",
+    seeCost && totals.value ? `stock worth ${inr(totals.valueGst)} with GST (${inr(totals.value)} before GST)` : "",
+    noCost ? `${noCost} without a cost price` : "",
+  ].filter(Boolean);
 
   return (
     <div className="mx-auto max-w-[1500px]">
       <PageHeader
         title="Inventory"
-        description={`${products.data?.filter((p) => p.active).length ?? 0} products${lowCount ? ` · ${lowCount} running low` : ""}${unpriced ? ` · ${unpriced} without a selling price` : ""}${stockValue != null ? ` · stock worth ${inr(stockValue)} at cost` : ""}`}
+        description={summary.join(" · ")}
         actions={
           <>
             {access.can("inventory.adjust") ? (
-              <>
-                <Button variant="outline" onClick={() => setMoving({ dir: "out" })}>
-                  <ArrowUpFromLine /> Stock out
-                </Button>
-                <Button variant="outline" onClick={() => setMoving({ dir: "in" })}>
-                  <ArrowDownToLine /> Stock in
-                </Button>
-              </>
+              <Button variant="outline" asChild>
+                <Link href="/inventory/sales/new">
+                  <ArrowUpFromLine /> New sale
+                </Link>
+              </Button>
+            ) : null}
+            {access.can("inventory.purchase") ? (
+              <Button variant="outline" asChild>
+                <Link href="/inventory/purchases/new">
+                  <ArrowDownToLine /> New purchase
+                </Link>
+              </Button>
             ) : null}
             {manage ? (
               <Button onClick={() => setEditing("new")}>
-                <Plus /> New product
+                <Plus /> New item
               </Button>
             ) : null}
           </>
@@ -213,15 +236,15 @@ export function InventoryView() {
         columns={columns}
         rowId={(p) => p.id}
         loading={products.isPending}
-        search={(p) => `${p.name} ${p.sku} ${p.brand ?? ""} ${p.model ?? ""}`}
-        searchPlaceholder="Name, SKU, brand, model"
+        search={(p) => `${p.name} ${p.sku} ${p.brand ?? ""} ${p.model ?? ""} ${p.category?.name ?? ""}`}
+        searchPlaceholder="Name, code, brand"
         onRowClick={(p) => router.push(`/inventory/${p.id}`)}
-        exportName="products"
+        exportName="items"
         initialSort={{ key: "name", dir: 1 }}
         toolbar={
           <>
             <Select value={cat} onValueChange={setCat}>
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-44">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -234,7 +257,10 @@ export function InventoryView() {
               </SelectContent>
             </Select>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Switch checked={showInactive} onCheckedChange={setShowInactive} /> Show switched off
+              <Switch checked={lowOnly} onCheckedChange={setLowOnly} /> Running low
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Switch checked={showOff} onCheckedChange={setShowOff} /> Switched off
             </label>
           </>
         }
@@ -246,14 +272,14 @@ export function InventoryView() {
               </DropdownMenuItem>
             ) : null}
             {access.can("inventory.adjust") && p.track_stock ? (
-              <>
-                <DropdownMenuItem onSelect={() => setMoving({ product: p, dir: "in" })}>
-                  <ArrowDownToLine /> Stock in
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setMoving({ product: p, dir: "out" })}>
-                  <ArrowUpFromLine /> Stock out
-                </DropdownMenuItem>
-              </>
+              <DropdownMenuItem onSelect={() => setAdjusting(p)}>
+                <SlidersHorizontal /> Correct stock
+              </DropdownMenuItem>
+            ) : null}
+            {access.can("inventory.purchase") ? (
+              <DropdownMenuItem onSelect={() => router.push(`/inventory/purchases/new?item=${p.id}`)}>
+                <PackagePlus /> Buy more
+              </DropdownMenuItem>
             ) : null}
             {manage ? (
               <>
@@ -288,12 +314,18 @@ export function InventoryView() {
               )
             : undefined
         }
-        empty="No products. Add panels, inverters and materials with prices: they appear in the quote maker."
+        empty={
+          manage ? (
+            <span>
+              No items yet. Add what you keep in the godown (panels, inverters, clamps, cable), then record your first purchase to fill the stock.
+            </span>
+          ) : (
+            "No items yet."
+          )
+        }
       />
       {editing ? <ProductDialog product={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
-      {moving ? <StockDialog dir={moving.dir} product={moving.product} onClose={() => setMoving(null)} /> : null}
+      {adjusting ? <AdjustDialog product={adjusting} onClose={() => setAdjusting(null)} /> : null}
     </div>
   );
 }
-
-export { MovementsTable } from "./movements-table";

@@ -64,7 +64,7 @@ export function InventorySetup() {
 
   return (
     <div className="mx-auto max-w-[1500px]">
-      <PageHeader title="Inventory" description="Product categories and stock locations." />
+      <PageHeader title="Inventory" description="Item categories and godowns (where stock is kept)." />
       <InventoryTabs />
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-lg border bg-card p-3 shadow-card">
@@ -126,11 +126,11 @@ export function InventorySetup() {
               <Plus /> Add
             </Button>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Products in a &ldquo;Solar panels&rdquo; or &ldquo;Inverters&rdquo; category appear in the quote maker pickers.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Items in a &ldquo;Solar panels&rdquo; or &ldquo;Inverters&rdquo; type of category appear in the quote maker pickers.</p>
         </section>
 
         <section className="rounded-lg border bg-card p-3 shadow-card">
-          <h2 className="mb-2 text-sm font-semibold">Stock locations</h2>
+          <h2 className="mb-2 text-sm font-semibold">Godowns</h2>
           <ul className="divide-y">
             {whs.data?.map((w) => (
               <li key={w.id} className="flex items-center gap-2 py-1.5">
@@ -139,7 +139,7 @@ export function InventorySetup() {
                 <Button
                   variant={w.is_default ? "secondary" : "ghost"}
                   size="sm"
-                  title="Default location for stock in"
+                  title="Purchases and sales use this godown unless you pick another"
                   onClick={async () => {
                     if (w.is_default) return;
                     const sb = supabaseBrowser();
@@ -156,8 +156,8 @@ export function InventorySetup() {
                   aria-label={`Delete ${w.name}`}
                   disabled={w.is_default}
                   onClick={async () => {
-                    if (await confirm({ title: `Delete ${w.name}?`, description: "Locations with stock history cannot be deleted; switch them off instead.", confirmText: "Delete", destructive: true }))
-                      void run(supabaseBrowser().from("warehouses").delete().eq("id", w.id), "Location deleted", "This location has stock history. Switch it off instead.");
+                    if (await confirm({ title: `Delete ${w.name}?`, description: "Godowns with stock history cannot be deleted; switch them off instead.", confirmText: "Delete", destructive: true }))
+                      void run(supabaseBrowser().from("warehouses").delete().eq("id", w.id), "Godown deleted", "This godown has stock history. Switch it off instead.");
                   }}
                 >
                   <Trash2 />
@@ -166,14 +166,14 @@ export function InventorySetup() {
             ))}
           </ul>
           <div className="mt-2 grid grid-cols-[1fr_80px_auto] gap-2">
-            <Input value={newWh.name} onChange={(e) => setNewWh({ ...newWh, name: e.target.value })} placeholder="New location (e.g. Site store, Dewas)" className="h-8" />
+            <Input value={newWh.name} onChange={(e) => setNewWh({ ...newWh, name: e.target.value })} placeholder="New godown (e.g. Site store, Dewas)" className="h-8" />
             <Input value={newWh.code} onChange={(e) => setNewWh({ ...newWh, code: e.target.value })} placeholder="CODE" className="h-8 font-mono" />
             <Button
               size="sm"
               variant="outline"
               disabled={!newWh.name.trim() || !newWh.code.trim()}
               onClick={async () => {
-                if (await run(supabaseBrowser().from("warehouses").insert({ name: newWh.name.trim(), code: newWh.code.trim().toUpperCase() }), "Location added")) setNewWh({ name: "", code: "", address: "" });
+                if (await run(supabaseBrowser().from("warehouses").insert({ name: newWh.name.trim(), code: newWh.code.trim().toUpperCase() }), "Godown added")) setNewWh({ name: "", code: "", address: "" });
               }}
             >
               <Plus /> Add

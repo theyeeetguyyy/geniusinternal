@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
-import { PurchasesView } from "@/components/inventory/purchases-view";
+import { StockDocsView } from "@/components/inventory/stock-docs-view";
 
-export const metadata: Metadata = { title: "Purchase orders" };
+export const metadata: Metadata = { title: "Purchases" };
 
 export default function PurchasesPage() {
-  return (
-    <Suspense>
-      <PurchasesView />
-    </Suspense>
-  );
+  return <StockDocsView kind="purchase" />;
 }

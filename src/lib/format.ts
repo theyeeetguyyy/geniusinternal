@@ -18,6 +18,13 @@ export function inr(v: number | null | undefined, opts: { paise?: boolean } = {}
   return `${+v < 0 ? "−" : ""}₹${s}`;
 }
 
+/** ₹17 · ₹20.06 · ₹10,030 (paise only when there are any; for item rates and bills) */
+export function inrExact(v: number | null | undefined) {
+  if (v == null || !Number.isFinite(+v)) return "—";
+  const r = Math.round(+v * 100) / 100;
+  return inr(r, { paise: !Number.isInteger(r) });
+}
+
 /** ₹8.59 L · ₹1.25 Cr · ₹45,000 (short form for cards and charts) */
 export function inrShort(v: number | null | undefined) {
   if (v == null || !Number.isFinite(+v)) return "—";

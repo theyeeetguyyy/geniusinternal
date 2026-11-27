@@ -12,7 +12,7 @@ import { confirm } from "@/components/confirm";
 import { ProjectDialog, STATUS_LABEL, STATUS_TONE } from "@/components/projects/project-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ToneBadge } from "@/components/badges";
-import { MovementsTableForProject } from "@/components/projects/project-material";
+import { ProjectMaterial } from "@/components/projects/project-material";
 import { Timeline } from "@/components/leads/timeline";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -237,8 +237,8 @@ function Detail({ p }: { p: Project }) {
             <Timeline items={timeline.data} loading={timeline.isPending} />
           </section>
           <section>
-            <h2 className="mb-2 text-sm font-semibold">Material issued</h2>
-            <MovementsTableForProject projectId={p.id} />
+            <h2 className="mb-2 text-sm font-semibold">Material from the godown</h2>
+            <ProjectMaterial projectId={p.id} />
           </section>
         </div>
         <aside className="space-y-4">

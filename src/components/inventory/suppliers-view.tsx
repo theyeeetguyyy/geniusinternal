@@ -45,9 +45,9 @@ export function SuppliersView() {
   const canEdit = access.can("inventory.purchase");
 
   async function remove(s: Supplier) {
-    if (!(await confirm({ title: `Delete ${s.name}?`, description: "Suppliers with purchase orders cannot be deleted; switch them off instead.", confirmText: "Delete", destructive: true }))) return;
+    if (!(await confirm({ title: `Delete ${s.name}?`, description: "Their purchases stay, without a supplier name. To keep the name on old purchases, switch the supplier off instead.", confirmText: "Delete", destructive: true }))) return;
     const { error } = await supabaseBrowser().from("suppliers").delete().eq("id", s.id);
-    if (error) return toast.error(error.code === "23503" ? "This supplier has purchase orders. Switch it off instead." : error.message);
+    if (error) return toast.error(error.message);
     toast.success("Supplier deleted");
     qc.invalidateQueries({ queryKey: ["inventory", "suppliers"] });
   }
@@ -117,8 +117,8 @@ export function SuppliersView() {
                   <DropdownMenuItem onSelect={() => setEditing(s)}>
                     <Pencil /> Edit
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => router.push(`/inventory/purchases?new=1&supplier=${s.id}`)}>
-                    <FilePlus2 /> New purchase order
+                  <DropdownMenuItem onSelect={() => router.push(`/inventory/purchases/new?supplier=${s.id}`)}>
+                    <FilePlus2 /> New purchase
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void toggle(s)}>
                     <Power /> {s.active ? "Switch off" : "Switch on"}
@@ -138,10 +138,20 @@ export function SuppliersView() {
   );
 }
 
-export function SupplierDialog({ supplier, onClose }: { supplier: Supplier | null; onClose: () => void }) {
+export function SupplierDialog({
+  supplier,
+  initialName,
+  onClose,
+  onSaved,
+}: {
+  supplier: Supplier | null;
+  initialName?: string;
+  onClose: () => void;
+  onSaved?: (s: Supplier) => void;
+}) {
   const qc = useQueryClient();
   const [f, setF] = useState({
-    name: supplier?.name ?? "",
+    name: supplier?.name ?? initialName ?? "",
     contact_person: supplier?.contact_person ?? "",
     phone: supplier?.phone ?? "",
     email: supplier?.email ?? "",
@@ -168,11 +178,14 @@ export function SupplierDialog({ supplier, onClose }: { supplier: Supplier | nul
       notes: t(f.notes),
     };
     const sb = supabaseBrowser();
-    const { error } = supplier ? await sb.from("suppliers").update(row).eq("id", supplier.id) : await sb.from("suppliers").insert(row);
+    const { data, error } = supplier
+      ? await sb.from("suppliers").update(row).eq("id", supplier.id).select("*").single()
+      : await sb.from("suppliers").insert(row).select("*").single();
     setBusy(false);
     if (error) return toast.error(error.code === "23505" ? "A supplier with this name exists." : error.message);
     toast.success(supplier ? "Supplier saved" : "Supplier added");
     qc.invalidateQueries({ queryKey: ["inventory", "suppliers"] });
+    onSaved?.(data);
     onClose();
   }
   const F = (k: keyof typeof f, label: string, span?: boolean) => (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { FilePlus2, FileText, Package, PhoneCall, User, UserPlus } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, FilePlus2, FileText, Package, PhoneCall, User, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -144,6 +144,16 @@ export function CommandMenu() {
               {access.can("quotes.create") ? (
                 <CommandItem value="new quote" onSelect={() => go("/quotes?new=1")}>
                   <FilePlus2 /> New quote
+                </CommandItem>
+              ) : null}
+              {access.can("inventory.purchase") ? (
+                <CommandItem value="new purchase stock in" onSelect={() => go("/inventory/purchases/new")}>
+                  <ArrowDownToLine /> New purchase (stock in)
+                </CommandItem>
+              ) : null}
+              {access.can("inventory.adjust") ? (
+                <CommandItem value="new sale material out" onSelect={() => go("/inventory/sales/new")}>
+                  <ArrowUpFromLine /> New sale (material out)
                 </CommandItem>
               ) : null}
             </CommandGroup>
