@@ -1037,7 +1037,7 @@ export type Database = {
           reorder_level?: number
           search?: string | null
           sell_price?: number | null
-          sku: string
+          sku?: string
           specs?: Json
           track_serials?: boolean
           track_stock?: boolean
@@ -1325,140 +1325,6 @@ export type Database = {
             columns: ["stage_id"]
             isOneToOne: false
             referencedRelation: "project_stages"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      purchase_order_items: {
-        Row: {
-          description: string | null
-          gst_rate: number
-          id: string
-          po_id: string
-          product_id: string
-          qty: number
-          received_qty: number
-          sort: number
-          unit_cost: number
-        }
-        Insert: {
-          description?: string | null
-          gst_rate?: number
-          id?: string
-          po_id: string
-          product_id: string
-          qty: number
-          received_qty?: number
-          sort?: number
-          unit_cost?: number
-        }
-        Update: {
-          description?: string | null
-          gst_rate?: number
-          id?: string
-          po_id?: string
-          product_id?: string
-          qty?: number
-          received_qty?: number
-          sort?: number
-          unit_cost?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "purchase_order_items_po_id_fkey"
-            columns: ["po_id"]
-            isOneToOne: false
-            referencedRelation: "purchase_orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "purchase_order_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "product_stock"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "purchase_order_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      purchase_orders: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          expected_date: string | null
-          id: string
-          notes: string | null
-          number: string | null
-          order_date: string
-          status: string
-          subtotal: number
-          supplier_id: string
-          supplier_ref: string | null
-          tax: number
-          total: number
-          updated_at: string
-          warehouse_id: string | null
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          expected_date?: string | null
-          id?: string
-          notes?: string | null
-          number?: string | null
-          order_date?: string
-          status?: string
-          subtotal?: number
-          supplier_id: string
-          supplier_ref?: string | null
-          tax?: number
-          total?: number
-          updated_at?: string
-          warehouse_id?: string | null
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          expected_date?: string | null
-          id?: string
-          notes?: string | null
-          number?: string | null
-          order_date?: string
-          status?: string
-          subtotal?: number
-          supplier_id?: string
-          supplier_ref?: string | null
-          tax?: number
-          total?: number
-          updated_at?: string
-          warehouse_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "purchase_orders_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "purchase_orders_supplier_id_fkey"
-            columns: ["supplier_id"]
-            isOneToOne: false
-            referencedRelation: "suppliers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "purchase_orders_warehouse_id_fkey"
-            columns: ["warehouse_id"]
-            isOneToOne: false
-            referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
         ]
@@ -1854,15 +1720,169 @@ export type Database = {
           },
         ]
       }
+      stock_doc_lines: {
+        Row: {
+          doc_id: string
+          gst_rate: number | null
+          id: string
+          note: string | null
+          product_id: string
+          qty: number
+          rate: number | null
+          sort: number
+        }
+        Insert: {
+          doc_id: string
+          gst_rate?: number | null
+          id?: string
+          note?: string | null
+          product_id: string
+          qty: number
+          rate?: number | null
+          sort?: number
+        }
+        Update: {
+          doc_id?: string
+          gst_rate?: number | null
+          id?: string
+          note?: string | null
+          product_id?: string
+          qty?: number
+          rate?: number | null
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_doc_lines_doc_id_fkey"
+            columns: ["doc_id"]
+            isOneToOne: false
+            referencedRelation: "stock_docs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_doc_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "stock_doc_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_docs: {
+        Row: {
+          bill_no: string | null
+          created_at: string
+          created_by: string | null
+          customer_name: string | null
+          doc_date: string
+          id: string
+          item_count: number
+          kind: string
+          notes: string | null
+          number: string | null
+          project_id: string | null
+          subtotal: number
+          supplier_id: string | null
+          tax: number
+          total: number
+          updated_at: string
+          updated_by: string | null
+          warehouse_id: string
+        }
+        Insert: {
+          bill_no?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          doc_date?: string
+          id?: string
+          item_count?: number
+          kind: string
+          notes?: string | null
+          number?: string | null
+          project_id?: string | null
+          subtotal?: number
+          supplier_id?: string | null
+          tax?: number
+          total?: number
+          updated_at?: string
+          updated_by?: string | null
+          warehouse_id: string
+        }
+        Update: {
+          bill_no?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          doc_date?: string
+          id?: string
+          item_count?: number
+          kind?: string
+          notes?: string | null
+          number?: string | null
+          project_id?: string | null
+          subtotal?: number
+          supplier_id?: string | null
+          tax?: number
+          total?: number
+          updated_at?: string
+          updated_by?: string | null
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_docs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_docs_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_docs_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_docs_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_docs_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_movements: {
         Row: {
           created_at: string
           created_by: string | null
+          doc_id: string | null
           id: string
           kind: string
           note: string | null
           occurred_at: string
-          po_id: string | null
           product_id: string
           project_id: string | null
           qty: number
@@ -1873,11 +1893,11 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          doc_id?: string | null
           id?: string
           kind: string
           note?: string | null
           occurred_at?: string
-          po_id?: string | null
           product_id: string
           project_id?: string | null
           qty: number
@@ -1888,11 +1908,11 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          doc_id?: string | null
           id?: string
           kind?: string
           note?: string | null
           occurred_at?: string
-          po_id?: string | null
           product_id?: string
           project_id?: string | null
           qty?: number
@@ -1909,10 +1929,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "stock_movements_po_id_fkey"
-            columns: ["po_id"]
+            foreignKeyName: "stock_movements_doc_id_fkey"
+            columns: ["doc_id"]
             isOneToOne: false
-            referencedRelation: "purchase_orders"
+            referencedRelation: "stock_docs"
             referencedColumns: ["id"]
           },
           {
@@ -2168,6 +2188,7 @@ export type Database = {
       }
       dashboard_kpis: { Args: { p_from: string; p_to: string }; Returns: Json }
       default_lead_stage: { Args: never; Returns: string }
+      delete_stock_doc: { Args: { p_id: string }; Returns: undefined }
       distribute_leads: { Args: { p_lead_ids?: string[] }; Returns: number }
       has_perm: { Args: { perm: string }; Returns: boolean }
       is_active: { Args: never; Returns: boolean }
@@ -2194,6 +2215,7 @@ export type Database = {
       }
       my_access: { Args: never; Returns: Json }
       next_doc_number: { Args: { seq_key: string }; Returns: string }
+      next_product_sku: { Args: never; Returns: string }
       normalize_phone: { Args: { p: string }; Returns: string }
       notify: {
         Args: {
@@ -2218,12 +2240,17 @@ export type Database = {
           value: number
         }[]
       }
-      receive_purchase: {
-        Args: { p_items: Json; p_note?: string; p_po_id: string }
-        Returns: undefined
-      }
       record_quote_view: {
         Args: { p_ip_hash?: string; p_token: string; p_user_agent?: string }
+        Returns: string
+      }
+      save_stock_doc: {
+        Args: {
+          p_doc: Json
+          p_id: string
+          p_lines: Json
+          p_update_costs?: boolean
+        }
         Returns: string
       }
       set_default_template: { Args: { p_id: string }; Returns: undefined }
@@ -2231,6 +2258,7 @@ export type Database = {
         Args: { p_note?: string; p_quote_id: string; p_totals?: Json }
         Returns: number
       }
+      sync_stock_doc: { Args: { p_id: string }; Returns: undefined }
       team_performance: {
         Args: { p_from: string; p_to: string }
         Returns: {

@@ -66,6 +66,16 @@ begin
     assert false, 'sales cannot move stock';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform public.save_stock_doc(null, '{"kind":"purchase"}', '[{"product_id":"00000000-0000-0000-0000-000000000000","qty":1}]');
+    assert false, 'sales cannot record purchases';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.save_stock_doc(null, '{"kind":"sale","customer_name":"X"}', '[{"product_id":"00000000-0000-0000-0000-000000000000","qty":1}]');
+    assert false, 'sales cannot record material out';
+  exception when insufficient_privilege then null;
+  end;
   assert (select count(*) from public.product_costs) = 0, 'costs hidden from sales';
   assert (select count(*) from public.products) >= 14, 'catalogue visible to sales';
   raise notice 'PASS sales: create lead, normalise phone, dedupe, log_call, follow-up, guards';
@@ -136,6 +146,49 @@ begin
   raise notice 'PASS owner: sees all, reassigns, converts quote to project %, stock ledger, team stats, audit', v_code;
 end $$;
 
+-- Inventory: automatic SKU, purchases fill the godown, sales empty it,
+-- edits post only the difference, deletes reverse, the ledger keeps everything.
+do $$
+declare v_item uuid; v_sku text; v_sku2 text; v_pur uuid; v_sale uuid; v_proj uuid; v_num text;
+begin
+  insert into public.products (name, unit) values ('Test clamp', 'nos') returning id, sku into v_item, v_sku;
+  assert v_sku ~ '^[0-9]+$', 'automatic numeric SKU, got ' || v_sku;
+  insert into public.products (name, unit, sku) values ('Test clamp 2', 'nos', '  ') returning sku into v_sku2;
+  assert v_sku2::bigint = v_sku::bigint + 1, 'next SKU is one more, got ' || v_sku2;
+  assert (select gst_rate from public.products where id = v_item) = 18, 'GST defaults to 18%';
+
+  v_pur := public.save_stock_doc(null, '{"kind":"purchase","bill_no":"B-1"}',
+    jsonb_build_array(jsonb_build_object('product_id', v_item, 'qty', 500, 'rate', 17, 'gst_rate', 18)));
+  select number into v_num from public.stock_docs where id = v_pur;
+  assert v_num ~ '^PUR/[0-9]{2}-[0-9]{2}/[0-9]{3}$', 'purchase number, got ' || v_num;
+  assert (select total from public.stock_docs where id = v_pur) = 10030, '500 x 17 + 18% GST = 10030';
+  assert (select qty from public.product_stock where product_id = v_item) = 500, 'stock 500 after purchase';
+  assert (select cost_price from public.product_costs where product_id = v_item) = 17, 'cost price from purchase';
+
+  perform public.save_stock_doc(v_pur, '{"bill_no":"B-1"}',
+    jsonb_build_array(jsonb_build_object('product_id', v_item, 'qty', 450, 'rate', 18, 'gst_rate', 18)), false);
+  assert (select qty from public.product_stock where product_id = v_item) = 450, 'edit posts the difference';
+  assert (select cost_price from public.product_costs where product_id = v_item) = 17, 'cost kept when not asked to update';
+  assert (select last_purchase_price from public.product_costs where product_id = v_item) = 18, 'last bought rate updated';
+
+  select id into v_proj from public.projects where client_name = 'Ramesh Verma' limit 1;
+  v_sale := public.save_stock_doc(null, jsonb_build_object('kind', 'sale', 'project_id', v_proj),
+    jsonb_build_array(jsonb_build_object('product_id', v_item, 'qty', 16)));
+  assert (select qty from public.product_stock where product_id = v_item) = 434, 'sale takes stock out';
+  assert (select customer_name = 'Ramesh Verma' from public.stock_docs where id = v_sale), 'customer copied from project';
+  assert (select count(*) from public.stock_movements where doc_id = v_sale and project_id = v_proj and qty = -16) = 1, 'sale linked to project';
+  begin
+    perform public.save_stock_doc(null, '{"kind":"sale"}', jsonb_build_array(jsonb_build_object('product_id', v_item, 'qty', 1)));
+    assert false, 'a sale needs a project or customer';
+  exception when raise_exception then null;
+  end;
+
+  perform public.delete_stock_doc(v_sale);
+  assert (select qty from public.product_stock where product_id = v_item) = 450, 'deleting a sale returns the stock';
+  assert (select count(*) from public.stock_movements where product_id = v_item) = 4, 'ledger keeps purchase, change, sale and reversal';
+  raise notice 'PASS inventory: SKU %, purchase %, edit difference, sale, delete reversal', v_sku, v_num;
+end $$;
+
 -- Supervisor (owner, no calls) adds a lead: it stays unassigned, then gets allotted to a caller.
 do $$
 declare v_id uuid; v_to uuid; n int;
@@ -154,8 +207,10 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 do $$
 begin
   assert (select count(*) from public.leads where phone = '+919826011111') = 1, 'reassigned lead visible to new owner';
-  assert (select count(*) from public.notifications where kind = 'lead') = 1, 'assignment notification';
-  raise notice 'PASS reassignment: new owner sees lead and got notified';
+  -- (the pool lead may also land here on a tie, so look for this lead's notification only)
+  assert (select count(*) from public.notifications where kind = 'lead' and title like '%Ramesh Verma%') = 1, 'assignment notification';
+  assert (select count(*) from public.stock_docs where kind = 'purchase') = 0, 'purchase rates hidden from sales';
+  raise notice 'PASS reassignment: new owner sees lead and got notified; purchases hidden';
 end $$;
 
 -- anon gets nothing
