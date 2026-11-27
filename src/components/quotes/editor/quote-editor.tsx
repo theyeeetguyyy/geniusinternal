@@ -8,122 +8,143 @@ import {
   CloudOff,
   Copy,
   Download,
+  FilePlus2,
   FileStack,
   HardHat,
+  IndianRupee,
   LayoutTemplate,
   Loader2,
   MoreHorizontal,
+  Printer,
   Send,
   Share2,
+  Star,
+  Sun,
   Trash2,
+  User,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { ToneBadge } from "@/components/badges";
 import { confirm } from "@/components/confirm";
-import { DESIGNS, type DocContext, type RenderShot } from "@/components/quote-doc/parts";
-import { QuoteStatusBadge, QUOTE_STATUS } from "@/components/quotes/status-badge";
+import type { DocContext, RenderShot } from "@/components/quote-doc/parts";
+import { QUOTE_STATUS, QuoteStatusBadge } from "@/components/quotes/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAccess } from "@/lib/access";
-import { computeQuote, type SubsidyRules } from "@/lib/quote/compute";
-import { resolveQuote, type QuoteData } from "@/lib/quote/defaults";
+import { addDays, istToday } from "@/lib/format";
+import { computeQuote, type BankInfo, type CompanyInfo, type SubsidyRules } from "@/lib/quote/compute";
+import { resolveQuote, type PageId, type QuoteData } from "@/lib/quote/defaults";
+import { SEGMENT_LABEL, segmentOf, templateFromQuote } from "@/lib/quote/templates";
 import { useCatalogue } from "@/lib/queries/products";
-import { downloadQuotePdf, saveQuote, useDocSettings, useQuote, type QuoteRow } from "@/lib/queries/quotes";
+import { downloadQuotePdf, saveQuote, useDocSettings, useQuote, type QuoteRow, type Template } from "@/lib/queries/quotes";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { NewQuoteDialog } from "../new-quote-dialog";
 import { getPath, setPath, type Bind } from "./fields";
 import { DocPreview } from "./preview";
 import { render3d, sceneKeyOf, signedRenderUrl, uploadRender, type StoredRenders } from "./render3d";
-import { DesignSwatch, STEPS, StepBody, type StepId } from "./sections";
+import { Card, CustomerCard, DesignPicker, MoreSections, PriceCard, SECTION_PAGE, SystemCard, type FormProps, type SectionId } from "./sections";
 import { ShareDialog } from "./share-dialog";
 import { SaveTemplateDialog } from "./template-dialog";
 
+type SaveState = "saved" | "dirty" | "saving" | "error";
+type Settings = { rules?: SubsidyRules; company: CompanyInfo; bank: BankInfo };
+
+/* ------------------------------------------------------------------ */
+/* Routes                                                              */
+/* ------------------------------------------------------------------ */
 export function QuoteEditor() {
   const { id } = useParams<{ id: string }>();
   const quote = useQuote(id);
   const settings = useDocSettings();
-
-  if (quote.isPending || settings.isPending) {
-    return (
-      <div className="-mx-4 -mt-3 grid h-[calc(100dvh-3.5rem)] gap-0 sm:-mx-5 lg:-mx-6 lg:grid-cols-[420px_1fr]">
-        <Skeleton className="m-4 h-full" />
-        <Skeleton className="m-4 hidden h-full lg:block" />
-      </div>
-    );
-  }
-  if (!quote.data) {
-    return (
-      <div className="py-20 text-center">
-        <p className="font-medium">Quote not found</p>
-        <Button asChild variant="outline" className="mt-4">
-          <Link href="/quotes">Back to quotes</Link>
-        </Button>
-      </div>
-    );
-  }
-  return <Editor key={quote.data.id} row={quote.data} rules={settings.data?.subsidy} company={settings.data!.company} bank={settings.data!.bank} />;
+  if (quote.isPending || settings.isPending) return <StudioSkeleton />;
+  if (!quote.data || !settings.data) return <NotFound what="Quote" back="/quotes" />;
+  return <QuoteStudio key={quote.data.id} row={quote.data} s={{ rules: settings.data.subsidy, company: settings.data.company, bank: settings.data.bank }} />;
 }
 
-type SaveState = "saved" | "dirty" | "saving" | "error";
+export function TemplateEditor() {
+  const { id } = useParams<{ id: string }>();
+  const settings = useDocSettings();
+  const tpl = useQuery({
+    queryKey: ["quotes", "template", id],
+    staleTime: Infinity, // the editor owns the template while open
+    queryFn: async () => {
+      const { data, error } = await supabaseBrowser().from("quote_templates").select("*").eq("id", id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  if (tpl.isPending || settings.isPending) return <StudioSkeleton />;
+  if (!tpl.data || !settings.data) return <NotFound what="Template" back="/quotes?tab=templates" />;
+  return <TemplateStudio key={tpl.data.id} tpl={tpl.data} s={{ rules: settings.data.subsidy, company: settings.data.company, bank: settings.data.bank }} />;
+}
 
-function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyRules; company: DocContext["company"]; bank: DocContext["bank"] }) {
-  const access = useAccess();
-  const router = useRouter();
-  const qc = useQueryClient();
-  const catalogue = useCatalogue();
-  const [data, setDataState] = useState<QuoteData>(() => resolveQuote({}, row.data));
+function StudioSkeleton() {
+  return (
+    <div className="grid h-full gap-0 lg:grid-cols-[440px_1fr]">
+      <Skeleton className="m-4" />
+      <Skeleton className="m-4 hidden lg:block" />
+    </div>
+  );
+}
+
+function NotFound({ what, back }: { what: string; back: string }) {
+  return (
+    <div className="py-20 text-center">
+      <p className="font-medium">{what} not found</p>
+      <p className="mt-1 text-sm text-muted-foreground">It may have been deleted, or you do not have access.</p>
+      <Button asChild variant="outline" className="mt-4">
+        <Link href={back}>Go back</Link>
+      </Button>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared editing state: data, autosave, leave warning                 */
+/* ------------------------------------------------------------------ */
+function useDoc(initial: () => QuoteData, persist: (d: QuoteData) => Promise<void>, enabled: boolean) {
+  const [data, setDataState] = useState<QuoteData>(initial);
   const [save, setSave] = useState<SaveState>("saved");
-  const [status, setStatus] = useState(row.status);
-  const [tab, setTab] = useState<"edit" | "preview">("edit");
-  const [step, setStep] = useState<StepId>("customer");
-  const stepIndex = STEPS.findIndex((s) => s.id === step);
-  const currentStep = STEPS[stepIndex]!;
-  const [shareOpen, setShareOpen] = useState(false);
-  const [templateOpen, setTemplateOpen] = useState(false);
-  const [pdfBusy, setPdfBusy] = useState(false);
-  const canEdit = row.owner_id === access.userId || access.can("quotes.edit_all");
+  const latest = useRef(data);
+  useEffect(() => {
+    latest.current = data;
+  }, [data]);
+  const persistRef = useRef(persist);
+  useEffect(() => {
+    persistRef.current = persist;
+  }, [persist]);
 
   const setData = (fn: (d: QuoteData) => QuoteData) => {
     setDataState((d) => fn(d));
     setSave("dirty");
   };
-  const b: Bind = { get: (p) => getPath(data, p), set: (p, v) => setData((d) => setPath(d, p, v)) };
-  const { c } = useMemo(() => computeQuote(data, rules), [data, rules]);
 
-  // Autosave 0.9 s after the last change.
-  const latest = useRef(data);
+  // Autosave 0.8 s after the last change.
   useEffect(() => {
-    latest.current = data;
-  }, [data]);
-  useEffect(() => {
-    if (save !== "dirty" || !canEdit) return;
+    if (save !== "dirty" || !enabled) return;
     const t = setTimeout(async () => {
       setSave("saving");
       try {
-        await saveQuote(row.id, latest.current, rules);
+        await persistRef.current(latest.current);
         setSave((s) => (s === "saving" ? "saved" : s));
-        qc.invalidateQueries({ queryKey: ["quotes", "list"] });
       } catch (e) {
         setSave("error");
         toast.error(`Not saved: ${(e as Error).message}`);
       }
-    }, 900);
+    }, 800);
     return () => clearTimeout(t);
-  }, [data, save, row.id, rules, canEdit, qc]);
+  }, [data, save, enabled]);
 
-  // Warn before leaving with unsaved changes.
   useEffect(() => {
     const onLeave = (e: BeforeUnloadEvent) => {
       if (save === "dirty" || save === "saving") e.preventDefault();
@@ -132,7 +153,42 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
     return () => window.removeEventListener("beforeunload", onLeave);
   }, [save]);
 
-  /* ------------- 3D view: rebuilt in the browser when the layout changes ------------- */
+  async function flush() {
+    if (save === "dirty" || save === "saving" || save === "error") {
+      await persistRef.current(latest.current);
+      setSave("saved");
+    }
+  }
+
+  const b: Bind = { get: (p) => getPath(data, p), set: (p, v) => setData((d) => setPath(d, p, v)) };
+  return { data, setData, b, save, flush, latest };
+}
+
+/* ------------------------------------------------------------------ */
+/* Quote                                                               */
+/* ------------------------------------------------------------------ */
+function QuoteStudio({ row, s }: { row: QuoteRow; s: Settings }) {
+  const access = useAccess();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const catalogue = useCatalogue();
+  const canEdit = row.owner_id === access.userId || access.can("quotes.edit_all");
+  const { data, setData, b, save, flush, latest } = useDoc(
+    () => resolveQuote({}, row.data),
+    async (d) => {
+      await saveQuote(row.id, d, s.rules);
+      qc.invalidateQueries({ queryKey: ["quotes", "list"] });
+    },
+    canEdit,
+  );
+  const [status, setStatus] = useState(row.status);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const { c } = useMemo(() => computeQuote(data, s.rules), [data, s.rules]);
+  const priced = c.price.total > 0;
+
+  /* 3D view: rebuilt in the browser when the layout changes, stored for the PDF */
   const stored = (row.renders ?? {}) as StoredRenders;
   const [live, setLive] = useState<RenderShot | null>(null);
   const [renderedKey, setRenderedKey] = useState(stored.key);
@@ -143,16 +199,15 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
     staleTime: 50 * 60_000,
     queryFn: () => signedRenderUrl(stored.roof!.path),
   });
-  const key = useMemo(() => sceneKeyOf(data, rules), [data, rules]);
+  const key = useMemo(() => sceneKeyOf(data, s.rules), [data, s.rules]);
   const systemOn = data.pages.some((p) => p.id === "system" && p.on);
-
   useEffect(() => {
     if (!systemOn || key === renderedKey || !canEdit) return;
     let cancelled = false;
     const t = setTimeout(async () => {
       setRendering(true);
       try {
-        const shot = await render3d(latest.current, rules);
+        const shot = await render3d(latest.current, s.rules);
         if (cancelled || !shot) return;
         setLive(shot);
         const renders = await uploadRender(row.id, shot, key);
@@ -168,11 +223,11 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
       cancelled = true;
       clearTimeout(t);
     };
-  }, [key, renderedKey, systemOn, row.id, rules, canEdit]);
+  }, [key, renderedKey, systemOn, row.id, s.rules, canEdit, latest]);
 
   const ctx: DocContext = {
-    company,
-    bank,
+    company: s.company,
+    bank: s.bank,
     number: row.number ?? data.meta.number,
     issueDate: row.issue_date,
     validUntil: row.valid_until ?? row.issue_date,
@@ -180,16 +235,18 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
     renders: live ? { roof: live } : storedUrl.data ? { roof: { src: storedUrl.data, pins: stored.roof?.pins } } : undefined,
   };
 
-  /* ------------- actions ------------- */
-  async function flush() {
-    if (save === "dirty" || save === "saving") {
-      await saveQuote(row.id, latest.current, rules);
-      setSave("saved");
-    }
+  async function priceCheck(what: string) {
+    if (priced) return true;
+    return confirm({
+      title: "The price is not filled in",
+      description: `The ${what} will say "On request" where the price goes. Continue anyway?`,
+      confirmText: "Continue",
+    });
   }
 
   async function setQuoteStatus(next: string) {
     try {
+      if (next === "sent" && !(await priceCheck("quote"))) return;
       await flush();
       const { error } = await supabaseBrowser().from("quotes").update({ status: next }).eq("id", row.id);
       if (error) throw error;
@@ -204,6 +261,7 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
   }
 
   async function downloadPdf() {
+    if (!(await priceCheck("PDF"))) return;
     setPdfBusy(true);
     try {
       await flush();
@@ -215,15 +273,22 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
     }
   }
 
+  async function share() {
+    if (!(await priceCheck("customer link"))) return;
+    await flush().catch(() => undefined);
+    setShareOpen(true);
+  }
+
   async function duplicate() {
     await flush();
-    const { data: copy, error } = await supabaseBrowser()
+    const sb = supabaseBrowser();
+    const { data: copy, error } = await sb
       .from("quotes")
       .insert({ data: { ...data, meta: { ...data.meta, number: "" } } as never, lead_id: row.lead_id, template_id: row.template_id, client_name: row.client_name, kwp: row.kwp, total: row.total, net: row.net, theme: row.theme })
       .select("id, number")
       .single();
     if (error) return toast.error(error.message);
-    await supabaseBrowser().from("quotes").update({ data: { ...data, meta: { ...data.meta, number: copy.number ?? "" } } as never }).eq("id", copy.id);
+    await sb.from("quotes").update({ data: { ...data, meta: { ...data.meta, number: copy.number ?? "" } } as never }).eq("id", copy.id);
     toast.success(`Copied as ${copy.number}`);
     router.push(`/quotes/${copy.id}`);
   }
@@ -266,49 +331,28 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
     toast.success(`Saved as version ${v}`);
   }
 
+  const title = [data.client.salutation, data.client.name].filter(Boolean).join(" ") || "New customer";
+
   return (
-    <div className="-mx-4 -mt-3 flex h-[calc(100dvh-3.5rem)] flex-col sm:-mx-5 lg:-mx-6">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b bg-background px-3 py-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to quotes">
-          <Link href="/quotes">
-            <ArrowLeft />
-          </Link>
-        </Button>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">
-            {[data.client.salutation, data.client.name].filter(Boolean).join(" ") || "Untitled"} · {c.kwpLabel} kWp
-          </p>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="font-mono">{row.number}</span>
-            <SaveBadge state={save} />
-            {rendering ? (
-              <span className="inline-flex items-center gap-1">
-                <Box className="size-3 animate-pulse" /> 3D
-              </span>
-            ) : null}
-          </p>
-        </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          <div className="hidden items-center gap-1 rounded-lg border p-0.5 md:flex" role="group" aria-label="Design">
-            {DESIGNS.map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                title={d.note}
-                onClick={() => setData((x) => ({ ...x, meta: { ...x.meta, design: d.id } }))}
-                className={cn("flex items-center gap-1.5 rounded-md px-2 py-1 text-xs", data.meta.design === d.id ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
-              >
-                <span className="w-5">
-                  <DesignSwatch id={d.id} />
-                </span>
-                {d.label}
-              </button>
-            ))}
-          </div>
+    <Shell
+      back="/quotes"
+      title={`${title} · ${c.kwpLabel} kWp`}
+      sub={
+        <>
+          <span className="font-mono">{row.number}</span>
+          <SaveBadge state={save} />
+          {rendering ? (
+            <span className="inline-flex items-center gap-1">
+              <Box className="size-3 animate-pulse" /> 3D
+            </span>
+          ) : null}
+        </>
+      }
+      actions={
+        <>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button type="button" className="rounded-full">
+              <button type="button" className="rounded-full" aria-label="Change status">
                 <QuoteStatusBadge status={status} />
               </button>
             </DropdownMenuTrigger>
@@ -321,38 +365,38 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="outline" onClick={() => setShareOpen(true)}>
-            <Share2 /> <span className="hidden sm:inline">Share</span>
-          </Button>
-          <Button onClick={() => void downloadPdf()} disabled={pdfBusy}>
+          <Button variant="outline" onClick={() => void downloadPdf()} disabled={pdfBusy}>
             {pdfBusy ? <Loader2 className="animate-spin" /> : <Download />} <span className="hidden sm:inline">PDF</span>
+          </Button>
+          <Button onClick={() => void share()}>
+            <Share2 /> <span className="hidden sm:inline">Send to customer</span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="More">
+              <Button variant="ghost" size="icon" aria-label="More actions">
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent align="end" className="w-60">
               {status === "draft" ? (
                 <DropdownMenuItem onSelect={() => void setQuoteStatus("sent")}>
                   <Send /> Mark as sent
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem onSelect={() => void snapshot()}>
-                <FileStack /> Save a version
-              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void duplicate()}>
-                <Copy /> Duplicate
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => window.open(`/print/quotes/${row.id}`, "_blank")}>
-                <Download /> Print view
+                <Copy /> Duplicate this quote
               </DropdownMenuItem>
               {access.can("quotes.templates") ? (
                 <DropdownMenuItem onSelect={() => setTemplateOpen(true)}>
                   <LayoutTemplate /> Save as template
                 </DropdownMenuItem>
               ) : null}
+              <DropdownMenuItem onSelect={() => void snapshot()}>
+                <FileStack /> Save a version
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => window.open(`/print/quotes/${row.id}`, "_blank")}>
+                <Printer /> Print view
+              </DropdownMenuItem>
               {access.canAny("projects.create", "projects.manage") ? (
                 <DropdownMenuItem onSelect={() => void toProject()}>
                   <HardHat /> Customer said yes: start project
@@ -368,11 +412,314 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
               ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </div>
+        </>
+      }
+      form={(focus) => (
+        <>
+          {!canEdit ? <p className="rounded-lg bg-muted p-2 text-xs">View only: this quote belongs to someone else.</p> : null}
+          {!priced ? (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              Enter the plant price below. Until then the quote says &ldquo;On request&rdquo;.
+            </p>
+          ) : null}
+          <fieldset disabled={!canEdit} className="contents">
+            <Essentials p={{ q: data, c, b, catalogue: catalogue.data, setData }} focus={focus} />
+          </fieldset>
+        </>
+      )}
+      data={data}
+      setData={setData}
+      ctx={ctx}
+      rules={s.rules}
+      canEdit={canEdit}
+      catalogue={catalogue.data}
+      b={b}
+      c={c}
+      extra={
+        <>
+          {templateOpen ? (
+            <SaveTemplateDialog
+              data={data}
+              theme={row.theme}
+              suggestedName={`${c.kwpLabel} kWp · ${data.system.module.brand} + ${data.system.inverter.brand}`}
+              onClose={() => setTemplateOpen(false)}
+            />
+          ) : null}
+          <ShareDialog open={shareOpen} onOpenChange={setShareOpen} row={row} clientPhone={data.client.phone} clientName={data.client.shortName || data.client.name} />
+        </>
+      }
+    />
+  );
+}
 
-      {/* Phone: switch between form and preview */}
-      <div className="border-b px-3 py-2 lg:hidden">
+/* ------------------------------------------------------------------ */
+/* Template                                                            */
+/* ------------------------------------------------------------------ */
+const SAMPLE_CLIENT = { salutation: "Mr.", name: "Sample Customer", shortName: "Mr. Customer", address: "Vijay Nagar, Indore", city: "Indore" };
+
+function TemplateStudio({ tpl, s }: { tpl: Template; s: Settings }) {
+  const access = useAccess();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const catalogue = useCatalogue();
+  const canEdit = access.can("quotes.templates");
+  const [meta, setMeta] = useState({ name: tpl.name, description: tpl.description, is_default: tpl.is_default, active: tpl.active });
+  const [newOpen, setNewOpen] = useState(false);
+  const { data, setData, b, save, flush } = useDoc(
+    () => {
+      const d = resolveQuote(tpl.data, {});
+      return { ...d, client: { ...d.client, ...SAMPLE_CLIENT } };
+    },
+    async (d) => {
+      const { error } = await supabaseBrowser()
+        .from("quote_templates")
+        .update({ data: templateFromQuote(d) as never, segment: segmentOf(d.client.category), theme: d.meta.design })
+        .eq("id", tpl.id);
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["quotes", "templates"] });
+    },
+    canEdit,
+  );
+  const { c } = useMemo(() => computeQuote(data, s.rules), [data, s.rules]);
+  const today = istToday();
+  const ctx: DocContext = { company: s.company, bank: s.bank, number: "SAMPLE", issueDate: today, validUntil: addDays(today, Number(data.meta.validDays) || 15), draft: false };
+
+  async function saveMeta(patch: Partial<typeof meta>) {
+    const next = { ...meta, ...patch };
+    if (!next.name.trim()) return toast.error("Give the template a name.");
+    setMeta(next);
+    const { error } = await supabaseBrowser().from("quote_templates").update({ name: next.name.trim(), description: next.description.trim(), active: next.is_default ? true : next.active }).eq("id", tpl.id);
+    if (error) return toast.error(error.code === "23505" ? "Another template already has this name." : error.message);
+    qc.invalidateQueries({ queryKey: ["quotes", "templates"] });
+  }
+  async function makeDefault() {
+    const { error } = await supabaseBrowser().rpc("set_default_template", { p_id: tpl.id });
+    if (error) return toast.error(error.message);
+    setMeta((m) => ({ ...m, is_default: true, active: true }));
+    qc.invalidateQueries({ queryKey: ["quotes", "templates"] });
+    toast.success("New quotes now start from this template");
+  }
+  async function duplicate() {
+    await flush();
+    const { data: row, error } = await supabaseBrowser()
+      .from("quote_templates")
+      .insert({ name: `${meta.name} (copy)`, description: meta.description, segment: tpl.segment, theme: data.meta.design, data: templateFromQuote(data) as never, sort: tpl.sort + 1 })
+      .select("id")
+      .single();
+    if (error) return toast.error(error.code === "23505" ? "A copy with this name already exists. Rename it first." : error.message);
+    qc.invalidateQueries({ queryKey: ["quotes", "templates"] });
+    toast.success("Template copied");
+    router.push(`/quotes/templates/${row.id}`);
+  }
+  async function remove() {
+    if (meta.is_default) return toast.error("Make another template the default first.");
+    const ok = await confirm({ title: `Delete template "${meta.name}"?`, description: "Quotes already made from it stay exactly as they are.", confirmText: "Delete template", destructive: true });
+    if (!ok) return;
+    const { error } = await supabaseBrowser().from("quote_templates").delete().eq("id", tpl.id);
+    if (error) return toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["quotes", "templates"] });
+    toast.success("Template deleted");
+    router.push("/quotes?tab=templates");
+  }
+
+  return (
+    <Shell
+      back="/quotes?tab=templates"
+      title={`Template: ${meta.name}`}
+      sub={
+        <>
+          {meta.is_default ? <ToneBadge color="amber">Default</ToneBadge> : null}
+          <span>{SEGMENT_LABEL[segmentOf(data.client.category)]}</span>
+          <SaveBadge state={save} />
+        </>
+      }
+      actions={
+        <>
+          {access.can("quotes.create") ? (
+            <Button
+              onClick={async () => {
+                await flush().catch(() => undefined);
+                setNewOpen(true);
+              }}
+            >
+              <FilePlus2 /> <span className="hidden sm:inline">New quote from this</span>
+            </Button>
+          ) : null}
+          {canEdit ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="More actions">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {!meta.is_default ? (
+                  <DropdownMenuItem onSelect={() => void makeDefault()}>
+                    <Star /> Use for new quotes by default
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem onSelect={() => void duplicate()}>
+                  <Copy /> Duplicate template
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" disabled={meta.is_default} onSelect={() => void remove()}>
+                  <Trash2 /> Delete template
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </>
+      }
+      form={(focus) => (
+        <fieldset disabled={!canEdit} className="contents">
+          <Card title="Template" icon={<LayoutTemplate className="size-3.5" />}>
+            <div className="space-y-2.5">
+              <div className="space-y-1">
+                <Label className="text-xs">Name</Label>
+                <Input defaultValue={meta.name} onBlur={(e) => e.target.value.trim() !== meta.name && void saveMeta({ name: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">When to use it</Label>
+                <Input defaultValue={meta.description} placeholder="e.g. Homes, 8 ft elevated structure" onBlur={(e) => e.target.value !== meta.description && void saveMeta({ description: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">For</Label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { v: "Residential", l: "Homes" },
+                    { v: "Society", l: "Societies" },
+                    { v: "Commercial", l: "Businesses" },
+                  ].map((x) => (
+                    <Button
+                      key={x.v}
+                      type="button"
+                      size="sm"
+                      variant={(data.client.category || "Residential") === x.v ? "default" : "outline"}
+                      onClick={() =>
+                        setData((d) => ({
+                          ...d,
+                          client: { ...d.client, category: x.v },
+                          pricing: { ...d.pricing, subsidy: { ...d.pricing.subsidy, enabled: x.v !== "Commercial" } },
+                        }))
+                      }
+                    >
+                      {x.l}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              {!meta.is_default ? (
+                <label className="flex items-center justify-between gap-2 text-sm">
+                  Show in New quote
+                  <Switch checked={meta.active} onCheckedChange={(v) => void saveMeta({ active: v })} />
+                </label>
+              ) : (
+                <p className="text-xs text-muted-foreground">This is the default template: new quotes start from it.</p>
+              )}
+              <p className="text-[11px] text-muted-foreground">
+                Everything below is what a new quote starts with. The preview uses a sample customer. Changing a template never changes quotes already made.
+              </p>
+            </div>
+          </Card>
+          <Essentials p={{ q: data, c, b, catalogue: catalogue.data, setData, template: true }} focus={focus} />
+        </fieldset>
+      )}
+      data={data}
+      setData={setData}
+      ctx={ctx}
+      rules={s.rules}
+      canEdit={canEdit}
+      catalogue={catalogue.data}
+      b={b}
+      c={c}
+      template
+      extra={<NewQuoteDialog open={newOpen} onOpenChange={setNewOpen} templateId={tpl.id} />}
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Layout: toolbar, form column, preview                               */
+/* ------------------------------------------------------------------ */
+function Essentials({ p, focus }: { p: FormProps; focus: (page: PageId) => void }) {
+  return (
+    <>
+      {!p.template ? (
+        <div onFocusCapture={() => focus("cover")}>
+          <Card title="Customer" icon={<User className="size-3.5" />}>
+            <CustomerCard {...p} />
+          </Card>
+        </div>
+      ) : null}
+      <div onFocusCapture={() => focus("system")}>
+        <Card title="System" icon={<Sun className="size-3.5" />} right={`${p.c.kwpLabel} kWp`}>
+          <SystemCard {...p} />
+        </Card>
+      </div>
+      <div onFocusCapture={() => focus("price")}>
+        <Card title={p.template ? "Price" : "Price"} icon={<IndianRupee className="size-3.5" />}>
+          <PriceCard {...p} />
+        </Card>
+      </div>
+    </>
+  );
+}
+
+function Shell({
+  back,
+  title,
+  sub,
+  actions,
+  form,
+  data,
+  setData,
+  ctx,
+  rules,
+  canEdit,
+  catalogue,
+  b,
+  c,
+  template,
+  extra,
+}: {
+  back: string;
+  title: string;
+  sub: React.ReactNode;
+  actions: React.ReactNode;
+  form: (focus: (page: PageId) => void) => React.ReactNode;
+  data: QuoteData;
+  setData: (fn: (d: QuoteData) => QuoteData) => void;
+  ctx: DocContext;
+  rules?: SubsidyRules;
+  canEdit: boolean;
+  catalogue: FormProps["catalogue"];
+  b: Bind;
+  c: FormProps["c"];
+  template?: boolean;
+  extra?: React.ReactNode;
+}) {
+  const [tab, setTab] = useState<"edit" | "preview">("edit");
+  const [page, setPage] = useState<PageId>("cover");
+  const [open, setOpen] = useState("");
+  const pagesOn = data.pages.filter((x) => x.on).length;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex shrink-0 items-center gap-2 border-b bg-background px-2 py-2 sm:px-3">
+        <Button asChild variant="ghost" size="icon" aria-label="Back">
+          <Link href={back}>
+            <ArrowLeft />
+          </Link>
+        </Button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{title}</p>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">{sub}</div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
+      </header>
+
+      {/* Phone: switch between the form and the preview */}
+      <div className="shrink-0 border-b px-3 py-2 lg:hidden">
         <Tabs value={tab} onValueChange={(v) => setTab(v as "edit" | "preview")}>
           <TabsList className="w-full">
             <TabsTrigger value="edit" className="flex-1">
@@ -386,61 +733,54 @@ function Editor({ row, rules, company, bank }: { row: QuoteRow; rules?: SubsidyR
       </div>
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[440px_1fr]">
-        <aside className={cn("flex min-h-0 flex-col border-r bg-background", tab === "preview" && "hidden lg:flex")}>
-          <nav className="flex shrink-0 gap-1 overflow-x-auto border-b px-2 py-2" aria-label="Quote steps">
-            {STEPS.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setStep(s.id)}
-                className={cn(
-                  "flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
-                  step === s.id ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                <span className={cn("flex size-4.5 items-center justify-center rounded-full text-[10px] font-semibold", step === s.id ? "bg-sun text-sun-foreground" : "bg-muted text-muted-foreground")}>{i + 1}</span>
-                {s.label}
-              </button>
-            ))}
-          </nav>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-            {!canEdit ? <p className="mb-3 rounded-lg bg-muted p-2 text-xs">View only: this quote belongs to someone else.</p> : null}
-            <p className="mb-3 text-xs text-muted-foreground">{currentStep.hint}</p>
-            <fieldset disabled={!canEdit} className="contents">
-              <StepBody step={step} q={data} c={c} b={b} catalogue={catalogue.data} setData={setData} />
-            </fieldset>
-          </div>
-          <div className="flex shrink-0 items-center justify-between gap-2 border-t px-4 py-2">
-            <Button variant="ghost" size="sm" disabled={stepIndex === 0} onClick={() => setStep(STEPS[stepIndex - 1]!.id)}>
-              Back
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              Step {stepIndex + 1} of {STEPS.length}
-            </span>
-            {stepIndex < STEPS.length - 1 ? (
-              <Button size="sm" onClick={() => setStep(STEPS[stepIndex + 1]!.id)}>
-                Next: {STEPS[stepIndex + 1]!.label}
-              </Button>
-            ) : (
-              <Button size="sm" onClick={() => setShareOpen(true)}>
-                Share with customer
-              </Button>
-            )}
+        <aside className={cn("min-h-0 overflow-y-auto border-r bg-muted/30", tab === "preview" && "hidden lg:block")}>
+          <div className="space-y-3 p-3 pb-10">
+            {form(setPage)}
+            <div>
+              <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">More options (all optional)</p>
+              <fieldset disabled={!canEdit} className="contents">
+                <MoreSections
+                  open={open}
+                  onOpen={(id) => {
+                    setOpen(id);
+                    if (id) setPage(SECTION_PAGE[id as SectionId]);
+                  }}
+                  q={data}
+                  c={c}
+                  b={b}
+                  catalogue={catalogue}
+                  setData={setData}
+                  template={template}
+                />
+              </fieldset>
+            </div>
           </div>
         </aside>
-        <section className={cn("min-h-0", tab === "edit" && "hidden lg:block")}>
-          <DocPreview data={data} ctx={ctx} rules={rules} focusPage={currentStep.page} />
+        <section className={cn("flex min-h-0 flex-col", tab === "edit" && "hidden lg:flex")}>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-background px-3 py-1.5">
+            <div className="w-64">
+              <DesignPicker compact value={data.meta.design} onChange={(id) => canEdit && setData((x) => ({ ...x, meta: { ...x.meta, design: id } }))} />
+            </div>
+            <span className="text-xs text-muted-foreground">
+              {pagesOn} pages ·{" "}
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-foreground"
+                onClick={() => {
+                  setOpen("design");
+                  setTab("edit");
+                }}
+              >
+                choose pages
+              </button>
+            </span>
+          </div>
+          <div className="min-h-0 flex-1">
+            <DocPreview data={data} ctx={ctx} rules={rules} focusPage={page} />
+          </div>
         </section>
       </div>
-      {templateOpen ? (
-        <SaveTemplateDialog
-          data={data}
-          theme={row.theme}
-          suggestedName={`${c.kwpLabel} kWp · ${data.system.module.brand} + ${data.system.inverter.brand}`}
-          onClose={() => setTemplateOpen(false)}
-        />
-      ) : null}
-      <ShareDialog open={shareOpen} onOpenChange={setShareOpen} row={row} clientPhone={data.client.phone} clientName={data.client.shortName || data.client.name} />
+      {extra}
     </div>
   );
 }

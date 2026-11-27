@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAccess } from "@/lib/access";
+import { istToday } from "@/lib/format";
 import { computeQuote, type BankInfo, type CompanyInfo, type SubsidyRules } from "@/lib/quote/compute";
 import { resolveQuote, type QuoteData } from "@/lib/quote/defaults";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -95,15 +96,24 @@ export function listColumns(data: QuoteData, rules?: SubsidyRules) {
 export function useCreateQuote() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { template: Template | null; leadId?: string | null; seed: Partial<QuoteData>; rules?: SubsidyRules }) => {
-      const data = resolveQuote(input.template?.data ?? {}, input.seed);
-      const today = new Date().toISOString().slice(0, 10);
+    mutationFn: async (input: {
+      template: Template | null;
+      /** Template to record on the quote (defaults to `template`). */
+      templateId?: string | null;
+      /** A whole quote to start from instead of a template (copying an old quote). */
+      base?: QuoteData;
+      leadId?: string | null;
+      seed: Partial<QuoteData>;
+      rules?: SubsidyRules;
+    }) => {
+      const data = resolveQuote(input.base ?? input.template?.data ?? {}, input.seed);
+      const today = istToday();
       data.meta.date = today;
       const { data: row, error } = await supabaseBrowser()
         .from("quotes")
         .insert({
           lead_id: input.leadId ?? null,
-          template_id: input.template?.id ?? null,
+          template_id: input.templateId !== undefined ? input.templateId : (input.template?.id ?? null),
           data: data as never,
           issue_date: today,
           ...listColumns(data, input.rules),

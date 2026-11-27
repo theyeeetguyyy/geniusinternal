@@ -25,6 +25,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { ShareDialog } from "./editor/share-dialog";
 import { NewQuoteDialog } from "./new-quote-dialog";
 import { QUOTE_STATUS, QuoteStatusBadge } from "./status-badge";
+import { TemplatesPanel } from "./templates-panel";
 
 type Row = NonNullable<ReturnType<typeof useQuotes>["data"]>["rows"][number];
 
@@ -46,6 +47,8 @@ export function QuotesView() {
     return () => clearTimeout(t);
   }, [q]);
 
+  const tab = params.get("tab") === "templates" ? "templates" : "quotes";
+  const setTab = (t: "quotes" | "templates") => router.replace(t === "templates" ? `${pathname}?tab=templates` : pathname);
   const wantsNew = params.get("new") === "1";
   const leadId = params.get("lead");
   const showNew = openNew || wantsNew;
@@ -184,8 +187,28 @@ export function QuotesView() {
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader title="Quotes" description="Proposals with live numbers, a 3D view of the plant, PDF and a trackable customer link." actions={newButton} />
+      <nav className="-mx-4 mb-4 flex gap-1 overflow-x-auto border-b px-4 sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6">
+        {(
+          [
+            ["quotes", "Quotes"],
+            ["templates", "Templates"],
+          ] as const
+        ).map(([k, l]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setTab(k)}
+            className={`relative px-3 py-2 text-sm whitespace-nowrap transition-colors ${tab === k ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            {l}
+            {tab === k ? <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-sun" /> : null}
+          </button>
+        ))}
+      </nav>
 
-      {quotes.isPending ? (
+      {tab === "templates" ? (
+        <TemplatesPanel />
+      ) : quotes.isPending ? (
         <Skeleton className="h-80" />
       ) : quotes.isError ? (
         <p className="rounded-xl border border-dashed py-10 text-center text-sm text-destructive">Could not load quotes: {quotes.error.message}</p>

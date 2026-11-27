@@ -123,14 +123,14 @@ export function CustomerProposal({ data, ctx, rules, token }: { data: QuoteData;
         <Section eyebrow="What goes on your roof" title="Named brands, exact models">
           <ul className="space-y-2.5">
             {q.bom.slice(0, 8).map((r) => {
-              const logo = logoFor(r.make);
+              const logo = logoFor(fill(r.make));
               return (
                 <li key={r.item} className="flex items-center gap-3 rounded-2xl border p-3">
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#f3f5f9] p-1.5">
-                    {logo ? <img src={logo} alt={r.make} className="max-h-full max-w-full object-contain" /> : <Zap className="size-5 text-[#8d5c00]" />}
+                    {logo ? <img src={logo} alt={fill(r.make)} className="max-h-full max-w-full object-contain" /> : <Zap className="size-5 text-[#8d5c00]" />}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{r.item}</span>
+                    <span className="block text-sm font-semibold">{fill(r.item)}</span>
                     <span className="block text-xs text-[#667089]">{fill(r.spec)}</span>
                     {r.warranty ? <span className="mt-0.5 block text-[11px] font-medium text-[#8d5c00]">{fill(r.warranty)}</span> : null}
                   </span>
@@ -200,7 +200,7 @@ export function CustomerProposal({ data, ctx, rules, token }: { data: QuoteData;
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#f3f5f9]">
                   <div className={`h-full rounded-full ${w.self ? "bg-[#f5a300]" : "bg-[#0c1a35]"}`} style={{ width: `${(w.years / 30) * 100}%` }} />
                 </div>
-                <p className="mt-0.5 text-[11px] text-[#667089]">{w.by}</p>
+                <p className="mt-0.5 text-[11px] text-[#667089]">{fill(w.by)}</p>
               </li>
             ))}
           </ul>

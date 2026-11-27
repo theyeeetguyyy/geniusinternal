@@ -16,7 +16,6 @@ import { useAccess } from "@/lib/access";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { TONE_NAMES, tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
-import { TemplatesSettings } from "./templates-settings";
 
 type SettingKey = "company" | "bank" | "targets" | "crm";
 
@@ -36,7 +35,7 @@ export function SettingsView() {
   if (!access.can("settings.manage")) return <p className="py-20 text-center text-sm text-muted-foreground">You do not have access to settings.</p>;
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader title="Settings" description="Company details used on quotes, targets, WhatsApp messages, lists and quote templates." />
+      <PageHeader title="Settings" description="Company details used on quotes, targets, WhatsApp messages and lists. Quote templates are under Quotes → Templates." />
       <Tabs defaultValue="company">
         <TabsList className="flex-wrap">
           <TabsTrigger value="company">Company</TabsTrigger>
@@ -44,7 +43,6 @@ export function SettingsView() {
           <TabsTrigger value="targets">Targets</TabsTrigger>
           <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
           <TabsTrigger value="lists">Lists</TabsTrigger>
-          {access.can("quotes.templates") ? <TabsTrigger value="templates">Quote templates</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="company" className="mt-4">
           <SettingForm k="company">
@@ -130,11 +128,6 @@ export function SettingsView() {
           <ListEditor table="lost_reasons" title="Lost reasons" nameKey="label" />
           <ListEditor table="project_stages" title="Project stages" nameKey="name" withColor />
         </TabsContent>
-        {access.can("quotes.templates") ? (
-          <TabsContent value="templates" className="mt-4">
-            <TemplatesSettings />
-          </TabsContent>
-        ) : null}
       </Tabs>
     </div>
   );

@@ -127,7 +127,7 @@ export function LinesF({ b, path, label, hint }: { b: Bind; path: string; label:
 export type Col = { key: string; label: string; type?: "text" | "number" | "area"; width?: string };
 
 /** Array of objects edited as compact cards (price items, milestones, BOM rows…). */
-export function RowsF({ b, path, label, cols, blank, hint }: { b: Bind; path: string; label: string; cols: Col[]; blank: Record<string, unknown>; hint?: string }) {
+export function RowsF({ b, path, label, cols, blank, hint, warn }: { b: Bind; path: string; label: string; cols: Col[]; blank: Record<string, unknown>; hint?: string; warn?: boolean }) {
   const list = (b.get(path) as Record<string, unknown>[] | undefined) ?? [];
   const update = (next: Record<string, unknown>[]) => b.set(path, next);
   return (
@@ -167,7 +167,7 @@ export function RowsF({ b, path, label, cols, blank, hint }: { b: Bind; path: st
       <Button type="button" variant="ghost" size="sm" onClick={() => update([...list, structuredClone(blank)])}>
         <Plus /> Add row
       </Button>
-      {hint ? <p className="text-[11px] text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className={cn("text-[11px]", warn ? "font-medium text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>{hint}</p> : null}
     </div>
   );
 }

@@ -1,13 +1,14 @@
 import type { QuoteData } from "./defaults";
 
 /**
- * The reusable part of a quote: everything except the customer, this quote's
- * number / date / status, who prepared it and the exact map location.
- * New quotes made from the template fill those in themselves.
+ * The reusable part of a quote: everything except the customer (only their
+ * type is kept: home, society or business), this quote's number / date /
+ * status, who prepared it and the exact map location. New quotes made from
+ * the template fill those in themselves.
  */
 export function templateFromQuote(d: QuoteData): Record<string, unknown> {
   const t = structuredClone(d) as Partial<QuoteData>;
-  delete t.client;
+  t.client = { category: d.client.category } as QuoteData["client"];
   delete t.version;
   t.meta = { validDays: d.meta.validDays, design: d.meta.design, installDays: d.meta.installDays } as QuoteData["meta"];
   const site: Partial<QuoteData["site"]> = { ...d.site };

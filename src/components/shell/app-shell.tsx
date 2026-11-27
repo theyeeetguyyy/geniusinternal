@@ -1,6 +1,7 @@
 "use client";
 
 import { LogOut, RefreshCw } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 import { signOut } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,12 @@ import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { MobileNav } from "./mobile-nav";
 import { RealtimeNotifications } from "./notifications";
 import { Topbar } from "./topbar";
+
+/**
+ * Full-screen tools (the quote and template editors) bring their own toolbar:
+ * no top bar or phone tab bar, and the page itself never scrolls.
+ */
+const isFocusRoute = (path: string) => /^\/quotes\/(?!$)[^?#]+/.test(path);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { data, isPending, error, refetch } = useAccessQuery();
@@ -43,11 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <AccessProvider value={data}>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="min-w-0">
-          <Topbar />
-          <main className="flex-1 px-4 pt-3 pb-24 sm:px-5 lg:px-6 lg:pb-8">{children}</main>
-        </SidebarInset>
-        <MobileNav />
+        <Frame>{children}</Frame>
         <CommandMenu />
         <KeyboardShortcuts />
         <RealtimeNotifications />
@@ -55,6 +58,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <ConfirmHost />
       </SidebarProvider>
     </AccessProvider>
+  );
+}
+
+/** Page area. Rendered only after sign-in has loaded (never while prerendering). */
+function Frame({ children }: { children: React.ReactNode }) {
+  const focus = isFocusRoute(usePathname());
+  return (
+    <>
+      <SidebarInset className={focus ? "h-dvh min-w-0 overflow-hidden" : "min-w-0"}>
+        {focus ? (
+          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        ) : (
+          <>
+            <Topbar />
+            <div className="flex-1 px-4 pt-3 pb-24 sm:px-5 lg:px-6 lg:pb-8">{children}</div>
+          </>
+        )}
+      </SidebarInset>
+      {focus ? null : <MobileNav />}
+    </>
   );
 }
 

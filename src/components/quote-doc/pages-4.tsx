@@ -5,7 +5,7 @@ import { qrPath } from "@/lib/quote/compute";
 import { structureElevation } from "@/lib/quote/engine/drawings.js";
 import { num } from "@/lib/quote/engine/util.js";
 import { PHOTO_ASPECT, STRUCTURE_SPOTS, isElevated, structureCallouts, type StructureSpec } from "@/lib/quote/structure";
-import { Heading, PHOTO, Page, Rich, SunMotif, Svg, type PageProps } from "./parts";
+import { PHOTO, Page, Rich, SunMotif, Svg, type PageProps } from "./parts";
 
 /* ------------------------------------------------------------------ */
 /* Structure: photo with magnified callouts (like a site walk-through) */
@@ -38,9 +38,18 @@ export function Structure(p: PageProps) {
   ].filter((b) => b.v);
 
   return (
-    <Page id="structure" design={p.design} n={p.n} total={p.total} title="Structure" q={q} ctx={ctx}>
+    <Page
+      id="structure"
+      design={p.design}
+      n={p.n}
+      total={p.total}
+      title="Structure"
+      q={q}
+      ctx={ctx}
+      t={t}
+      head={{ eyebrow: "Structure", title: q.copy.structure?.title ?? "A structure built to *last*", lead: showPhoto ? q.copy.structure?.lead : "Galvanised steel, fixed on concrete pedestals and designed for Indore's wind." }}
+    >
       <div className="qd-body">
-        <Heading eyebrow="Structure" title={q.copy.structure?.title ?? "A structure built to *last*"} lead={q.copy.structure?.lead} t={t} />
 
         {showPhoto ? (
           <div style={{ position: "relative", height: `${FIG_H}mm` }}>
@@ -281,9 +290,8 @@ export function Gallery(p: PageProps) {
   const placed = fitGrid(shots, 9);
 
   return (
-    <Page id="gallery" design={p.design} n={p.n} total={p.total} title="Our work" q={q} ctx={ctx}>
+    <Page id="gallery" design={p.design} n={p.n} total={p.total} title="Our work" q={q} ctx={ctx} t={t} head={{ eyebrow: "Our work", title: q.copy.gallery?.title ?? "Our *work*", lead: q.copy.gallery?.lead }}>
       <div className="qd-body">
-        <Heading eyebrow="Our work" title={q.copy.gallery?.title ?? "Our *work*"} lead={q.copy.gallery?.lead} t={t} />
 
         <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gridAutoRows: "minmax(0, 1fr)", gridTemplateRows: "repeat(3, minmax(0, 1fr))", gap: "3mm" }}>
           {placed.map((g) => (
@@ -361,14 +369,10 @@ export function Thanks(p: PageProps) {
   const site = co.web ? (co.web.startsWith("http") ? co.web : `https://${co.web}`) : "";
 
   return (
-    <Page id="thanks" design={p.design} n={p.n} total={p.total} title="Thank you" q={q} ctx={ctx}>
+    <Page id="thanks" design={p.design} n={p.n} total={p.total} title="Thank you" q={q} ctx={ctx} t={t} head={{ eyebrow: "Thank you", title: q.copy.thanks?.title ?? "Thank *you*" }}>
       <div className="qd-body">
         <div style={{ display: "grid", gridTemplateColumns: "1fr 62mm", gap: "5mm", alignItems: "stretch" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "3mm", justifyContent: "center" }}>
-            <div className="eyebrow">Thank you</div>
-            <h2 className="h1" style={{ fontSize: "40pt", lineHeight: 0.95 }}>
-              <Rich s={q.copy.thanks?.title ?? "Thank *you*"} t={t} />
-            </h2>
             <p className="lead" style={{ margin: 0 }}>
               <Rich s={q.copy.thanks?.body} t={t} />
             </p>

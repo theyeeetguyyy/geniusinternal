@@ -81,6 +81,8 @@ export function Page({
   title,
   q,
   ctx,
+  head,
+  t,
 }: {
   id: string;
   design: Design;
@@ -89,21 +91,36 @@ export function Page({
   chrome?: boolean;
   n: number;
   total: number;
+  /** Short name in the footer. */
   title?: string;
   q: QuoteData;
   ctx: DocContext;
+  /** The title band at the top of the page. */
+  head?: { eyebrow: string; title: string; lead?: string };
+  t?: Tokens;
 }) {
   const client = [q.client.salutation, q.client.name].filter(Boolean).join(" ");
   return (
     <section className={`qd-page ${className ?? ""}`} data-design={design} data-page={id}>
-      {chrome ? (
-        <header className="qd-head">
-          <span className="brand">
-            <img src={design === "royal" ? "/brand/logo-white.png" : "/brand/logo-dark.png"} alt="Genius Solar" style={{ height: "8mm" }} />
-          </span>
-          <span className="ref">
-            {ctx.number} · {client}
-          </span>
+      {chrome && head ? (
+        <header className="qd-band">
+          <SunMotif size={72} opacity={design === "clean" ? 0.55 : 0.4} style={{ position: "absolute", right: "-26mm", top: "12mm" }} />
+          <div className="top">
+            <img src={design === "clean" ? "/brand/logo-dark.png" : "/brand/logo-white.png"} alt="Genius Solar" />
+            <span className="ref">
+              {ctx.number}
+              {client ? ` · ${client}` : ""}
+            </span>
+          </div>
+          <div className="eyebrow">{head.eyebrow}</div>
+          <h2 className="h1">
+            <Rich s={head.title} t={t ?? {}} />
+          </h2>
+          {head.lead ? (
+            <p className="lead">
+              <Rich s={head.lead} t={t ?? {}} />
+            </p>
+          ) : null}
         </header>
       ) : null}
       {children}
@@ -121,21 +138,8 @@ export function Page({
   );
 }
 
-export function Heading({ eyebrow, title, lead, t }: { eyebrow: string; title: string; lead?: string; t: Tokens }) {
-  return (
-    <div>
-      <div className="eyebrow">{eyebrow}</div>
-      <h2 className="h1">
-        <Rich s={title} t={t} />
-      </h2>
-      {lead ? (
-        <p className="lead">
-          <Rich s={lead} t={t} />
-        </p>
-      ) : null}
-    </div>
-  );
-}
+/** Rupees for the document; nothing (not ₹0) when a price is missing. */
+export const money = (v: number, fmt: (n: number) => string) => (v > 0 ? fmt(v) : "—");
 
 /** Engine SVG strings (charts, drawings). */
 export function Svg({ html, style, className }: { html: string; style?: React.CSSProperties; className?: string }) {

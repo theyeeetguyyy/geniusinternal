@@ -8,36 +8,34 @@
  */
 
 export type PageId =
-  | "cover" | "about" | "system" | "structure" | "components" | "price" | "savings" | "journey" | "warranty" | "accept" | "thanks"
-  | "gallery" | "site" | "bom" | "compare" | "drawings";
+  | "cover" | "about" | "system" | "structure" | "price" | "savings" | "journey" | "accept"
+  | "gallery" | "site" | "drawings" | "bom" | "compare" | "thanks";
 
-/** Pages that are on in a new quote. */
-export const CORE_PAGES: PageId[] = ["cover", "about", "system", "structure", "components", "price", "savings", "journey", "warranty", "accept", "thanks"];
+/** Pages that are on in a new quote: a tight 8-page proposal. */
+export const CORE_PAGES: PageId[] = ["cover", "about", "system", "structure", "price", "savings", "journey", "accept"];
 /** Pages a salesperson can switch on. */
-export const OPTIONAL_PAGES: PageId[] = ["gallery", "site", "drawings", "bom", "compare"];
+export const OPTIONAL_PAGES: PageId[] = ["gallery", "site", "drawings", "bom", "compare", "thanks"];
 /** Natural reading order of every page (new quotes start in this order). */
 export const PAGE_ORDER: PageId[] = [
-  "cover", "about", "gallery", "system", "structure", "components", "site", "drawings", "bom",
-  "price", "savings", "journey", "warranty", "compare", "accept", "thanks",
+  "cover", "about", "gallery", "system", "structure", "site", "drawings", "bom",
+  "price", "savings", "journey", "compare", "accept", "thanks",
 ];
 
 export const PAGE_LABELS: Record<PageId, string> = {
   cover: "Cover",
-  about: "About us",
-  system: "Your system (3D)",
+  about: "Why Genius Solar",
+  system: "Your system and components",
   structure: "Structure",
-  components: "Components and brands",
   price: "Price and payment",
-  savings: "Savings and payback",
-  journey: "Process and scope",
-  warranty: "Warranty and service",
-  accept: "Order and payment details",
-  thanks: "Thank you and contact",
+  savings: "Savings",
+  journey: "Process and warranty",
+  accept: "Order and contact",
   gallery: "Our work and awards",
-  site: "Site and design",
+  site: "Site and roof layout",
   drawings: "Engineering drawings",
   bom: "Full bill of materials",
   compare: "How to compare quotes",
+  thanks: "Thank-you page",
 };
 
 export type BomRow = { item: string; spec: string; make: string; qty: string; warranty?: string; logo?: string; productId?: string | null };
@@ -45,6 +43,8 @@ export type PriceItem = { label: string; detail?: string; amount: number };
 export type Milestone = { label: string; detail?: string; pct: number };
 export type WarrantyRow = { label: string; years: number; by: string; self?: boolean };
 export type Step = { title: string; detail: string; days: string; owner: "us" | "you" | "discom" };
+/** Template price list: total price (with GST) for a plant size. Sizes in between are worked out. */
+export type PriceRow = { kw: number; price: number };
 
 export const DEFAULT_QUOTE = {
   version: 2,
@@ -139,9 +139,9 @@ export const DEFAULT_QUOTE = {
     layout: { rowsPerTable: 2, maxColumnsPerTable: 7, arrangement: "front-back" as "front-back" | "side-by-side" },
   },
   bom: [
-    { item: "Solar panels", spec: "{watt} Wp N-type TOPCon bifacial, DCR, 144 half-cut cells", make: "Adani Solar", qty: "{count} nos", warranty: "12 yr product · 30 yr power", logo: "adani-solar" },
-    { item: "Grid-tie inverter", spec: "{inverterKw} kW on-grid, {mppt} MPPT, Wi-Fi monitoring, IP65", make: "Havells", qty: "1 no", warranty: "{inverterWarranty} years", logo: "havells" },
-    { item: "Mounting structure", spec: "Hot-dip galvanised steel, {clearHeight} ft clear height, RCC pedestals", make: "JSW, ISI marked", qty: "{kwp} kWp", warranty: "10 years" },
+    { item: "Solar panels", spec: "{watt} Wp {moduleTech}", make: "{moduleBrand}", qty: "{count} nos", warranty: "{panelWarranty}" },
+    { item: "Grid-tie inverter", spec: "{inverterKw} kW on-grid, {mppt} MPPT, Wi-Fi monitoring, IP65", make: "{inverterBrand}", qty: "1 no", warranty: "{inverterWarranty} years" },
+    { item: "Mounting structure", spec: "{structureType}, {clearHeight} ft clear height, RCC pedestals", make: "JSW, ISI marked", qty: "{kwp} kWp", warranty: "{structureWarranty} years" },
     { item: "DC cable", spec: "4 sq mm copper solar cable, UV resistant (EN 50618)", make: "Polycab", qty: "As required", warranty: "", logo: "polycab" },
     { item: "AC cable", spec: "Copper armoured cable, sized for the run", make: "Polycab", qty: "As required", warranty: "", logo: "polycab" },
     { item: "DC and AC distribution boxes", spec: "Fuses, isolator, MCB, Type II surge protection, IP65", make: "Havells", qty: "1 set", warranty: "", logo: "havells" },
@@ -161,8 +161,10 @@ export const DEFAULT_QUOTE = {
   },
   pricing: {
     mode: "inclusive" as "inclusive" | "exclusive",
+    /** Used by templates: new quotes take their price from here for their size. */
+    priceList: [] as PriceRow[],
     items: [
-      { label: "{kwp} kWp rooftop solar power plant, turnkey", detail: "Panels, inverter, elevated structure, cabling, protection, installation and commissioning", amount: 0 },
+      { label: "{kwp} kWp rooftop solar power plant, turnkey", detail: "Panels, inverter, structure, cabling, protection, installation and commissioning", amount: 0 },
       { label: "Net metering and DISCOM work", detail: "Application, inspection and paperwork", amount: 0 },
       { label: "PM Surya Ghar subsidy filing", detail: "Portal registration and follow-up till credit", amount: 0 },
       { label: "5 years free service", detail: "Visits, generation check, breakdown support", amount: 0 },
@@ -177,7 +179,7 @@ export const DEFAULT_QUOTE = {
       note: "Credited by the Government of India directly to your bank account after commissioning.",
     },
     included: [
-      "{clearHeight} ft elevated structure",
+      "{structureLine}",
       "Transport to site",
       "Earthing and lightning arrester",
       "Monitoring app setup",
@@ -210,9 +212,9 @@ export const DEFAULT_QUOTE = {
     "Passport size photograph",
   ],
   warranty: [
-    { label: "Panel power output", years: 30, by: "Adani Solar · at least 87.4% in year 30" },
-    { label: "Panel product", years: 12, by: "Adani Solar · manufacturing defects" },
-    { label: "Inverter", years: 10, by: "Havells · repair or replacement" },
+    { label: "Panel power output", years: 30, by: "{moduleBrand} · at least {powerAtEnd} in the last year" },
+    { label: "Panel product", years: 12, by: "{moduleBrand} · manufacturing defects" },
+    { label: "Inverter", years: 10, by: "{inverterBrand} · repair or replacement" },
     { label: "Mounting structure", years: 10, by: "Genius Solar · 25 year design life", self: true },
     { label: "Installation work", years: 5, by: "Genius Solar · wiring, joints, leakage", self: true },
     { label: "Free service", years: 5, by: "Genius Solar · visits and support", self: true },
@@ -265,7 +267,7 @@ export const DEFAULT_QUOTE = {
     "Subject to Indore jurisdiction.",
   ],
   compare: [
-    { q: "Are the panel brand, model and technology written clearly?", a: "Yes. {moduleBrand} {watt} Wp N-type TOPCon bifacial, DCR.", show: true },
+    { q: "Are the panel brand, model and technology written clearly?", a: "Yes. {moduleBrand} {watt} Wp, {moduleTech}.", show: true },
     { q: "Is one inverter brand fixed, or is it 'or equivalent'?", a: "Fixed: {inverterBrand} {inverterKw} kW.", show: true },
     { q: "What will the structure stand on?", a: "RCC pedestals. No drilling into your roof.", show: true },
     { q: "Who handles the subsidy and net metering?", a: "We do, from registration till the subsidy reaches your account.", show: true },
@@ -277,22 +279,20 @@ export const DEFAULT_QUOTE = {
     note: {
       body: "Thank you for considering solar with us. This proposal is designed for your roof, and every number is worked out for Indore's sunlight. If anything is unclear, call me directly.",
     },
-    system: { title: "Your *system*", lead: "Designed for your roof in {city}. This is how it will look on your building." },
-    components: { title: "What goes on *your roof*", lead: "Named brands and exact models. Nothing is left as 'or equivalent'." },
-    price: { title: "Your *investment*", lead: "One clear price with GST. The subsidy comes from the Government straight to your bank account." },
-    savings: { title: "What it *saves* you", lead: "About {annual} units a year from your roof. Your bill drops from the first month." },
-    journey: { title: "From booking to *switch-on*", lead: "Installation takes {installDays} days. We handle every form, visit and follow-up." },
-    warranty: { title: "Warranty and *service*", lead: "Manufacturer warranties plus our own. We file every claim for you." },
-    accept: { title: "Let's get *started*", lead: "Sign the order, pay the booking amount, and our engineer visits within 48 hours." },
-    site: { title: "Site and *design*", lead: "The system is designed on these details. We confirm them again at the site survey." },
-    drawings: { title: "Engineering *drawings*", lead: "Structure, wiring and protection as designed for your site." },
-    bom: { title: "Bill of *materials*", lead: "Complete list of material with make and specification." },
-    compare: { title: "Points to check in *any* quotation", lead: "Before you decide, check these points in every quotation you have." },
+    system: { title: "Your *system*", lead: "Designed for your roof in {city}. Named brands and exact models: nothing is left as 'or equivalent'." },
     structure: {
       title: "A structure built to *last*",
       lead: "Galvanised steel on concrete pedestals, braced against wind. Your plant sits {clearHeight} ft above the roof and the space below stays yours.",
     },
+    price: { title: "Your *investment*", lead: "One clear price with GST. The subsidy comes from the Government straight to your bank account." },
+    savings: { title: "What it *saves* you", lead: "About {annual} units a year from your roof. Your bill drops from the first month." },
+    journey: { title: "From booking to *switch-on*", lead: "Installation takes {installDays} days. We handle every form and visit, and stand behind your plant for years." },
+    accept: { title: "Let's get *started*", lead: "Sign below, pay the booking amount, and our engineer visits within 48 hours." },
     gallery: { title: "Homes across Indore run on *our* solar", lead: "A few of the plants we have built, and the recognition our team has earned." },
+    site: { title: "Site and *design*", lead: "The system is designed on these details. We confirm them again at the site survey." },
+    drawings: { title: "Engineering *drawings*", lead: "Structure, wiring and protection as designed for your site." },
+    bom: { title: "Bill of *materials*", lead: "Complete list of material with make and specification." },
+    compare: { title: "Points to check in *any* quotation", lead: "Before you decide, check these points in every quotation you have." },
     thanks: {
       title: "Thank *you*",
       body: "Thank you for considering Genius Solar for your home. Every number in this proposal is worked out for your roof. Call or WhatsApp us with any question, or visit our office in Vijay Nagar. We would be proud to power your home.",

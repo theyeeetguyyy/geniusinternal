@@ -28,11 +28,11 @@
   --ink-2: #33405c;
   --muted: #667089;
   --line: #e1e5ed;
-  --panel: #f3f5f9;
+  --panel: #f2f5fa;
   --paper: #ffffff;
 
   font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
-  font-size: 9.5pt;
+  font-size: 10pt;
   line-height: 1.45;
   color: var(--ink);
   -webkit-print-color-adjust: exact;
@@ -59,7 +59,9 @@
   --card: var(--panel);
   --card-line: transparent;
   --band: var(--navy);
+  --band-2: #183062;
   --band-ink: #ffffff;
+  --band-muted: rgba(255, 255, 255, 0.74);
 }
 .qd-page[data-design="clean"] {
   --hero: #ffffff;
@@ -68,8 +70,10 @@
   --hero-muted: var(--muted);
   --card: #ffffff;
   --card-line: var(--line);
-  --band: var(--panel);
+  --band: #ffffff;
+  --band-2: #ffffff;
   --band-ink: var(--navy);
+  --band-muted: var(--ink-2);
 }
 .qd-page[data-design="royal"] {
   --navy: #1b2f8f;
@@ -82,6 +86,7 @@
   --title: #1b2f8f;
   --card: #eef2ff;
   --band: #1f36a8;
+  --band-2: #3152d4;
 }
 
 /* ---------------- page ---------------- */
@@ -98,62 +103,101 @@
   break-after: auto;
   page-break-after: auto;
 }
-.qd-head {
+/* Title band at the top of every inner page (bold, like a poster). */
+.qd-band {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 16mm;
+  height: 50mm;
+  padding: 8mm 14mm 0;
+  background: linear-gradient(120deg, var(--band) 0%, var(--band) 45%, var(--band-2) 100%);
+  color: var(--band-ink);
+  overflow: hidden;
+}
+.qd-band::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.4mm;
+  background: linear-gradient(90deg, var(--gold) 0%, var(--gold-2) 60%, transparent 100%);
+}
+.qd-page[data-design="clean"] .qd-band {
+  border-bottom: 0.3mm solid var(--line);
+}
+.qd-page[data-design="clean"] .qd-band::after {
+  right: auto;
+  width: 30mm;
+  height: 1mm;
+  left: 14mm;
+  background: var(--gold);
+}
+.qd-band .top {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: 0 14mm;
-  border-bottom: 0.25mm solid var(--line);
-}
-.qd-head .brand {
-  display: flex;
   align-items: center;
-  gap: 2mm;
-  font-weight: 600;
-  font-size: 9pt;
-  color: var(--navy);
-  letter-spacing: -0.01em;
+  height: 8mm;
 }
-.qd-head .brand img {
-  height: 7mm;
+.qd-band .top img {
+  height: 8mm;
   width: auto;
 }
-.qd-head .ref {
+.qd .qd-band .ref {
   font-family: "Geist Mono", monospace;
   font-size: 6.6pt;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--band-muted);
 }
-.qd-page[data-design="royal"] .qd-head {
-  background: var(--hero);
-  border-bottom: 0;
+.qd .qd-band .eyebrow {
+  margin-top: 5.5mm;
+  color: var(--gold-2);
 }
-.qd-page[data-design="royal"] .qd-head .brand {
-  color: #fff;
+.qd .qd-page[data-design="clean"] .qd-band .eyebrow {
+  color: var(--gold-ink);
 }
-.qd-page[data-design="royal"] .qd-head .ref {
-  color: rgba(255, 255, 255, 0.75);
+.qd .qd-band .h1 {
+  color: var(--band-ink);
+  font-size: 27pt;
+  margin-top: 1.2mm;
+}
+.qd .qd-band .h1 em {
+  color: var(--gold-2);
+}
+.qd .qd-page[data-design="clean"] .qd-band .h1 em {
+  color: var(--gold-ink);
+}
+.qd .qd-page[data-design="royal"] .qd-band .h1 em {
+  color: var(--gold);
+}
+.qd .qd-band .lead {
+  color: var(--band-muted);
+  margin-top: 1.8mm;
+  max-width: 165mm;
+  font-size: 10pt;
 }
 .qd-body {
   position: absolute;
-  top: 22mm;
-  left: 14mm;
-  right: 14mm;
+  top: 56mm;
+  left: 13mm;
+  right: 13mm;
   bottom: 15mm;
   display: flex;
   flex-direction: column;
-  gap: 5mm;
+  gap: 4.5mm;
+}
+/* Pages without a band (the closing page uses its own layout) */
+.qd-body.full {
+  top: 12mm;
 }
 .qd-foot {
   position: absolute;
-  inset: auto 14mm 5.5mm 14mm;
+  inset: auto 13mm 5.5mm 13mm;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding-top: 2mm;
+  border-top: 0.25mm solid var(--line);
   font-family: "Geist Mono", monospace;
   font-size: 6.4pt;
   letter-spacing: 0.06em;
@@ -215,7 +259,7 @@
   margin: 0 0 2.5mm;
 }
 .qd .small {
-  font-size: 7.6pt;
+  font-size: 8pt;
   color: var(--muted);
   line-height: 1.4;
 }
@@ -237,7 +281,7 @@
 }
 .qd .label {
   font-family: "Geist Mono", monospace;
-  font-size: 6.4pt;
+  font-size: 6.8pt;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -247,7 +291,7 @@
 .qd .card {
   background: var(--card);
   border: 0.25mm solid var(--card-line);
-  border-radius: 3mm;
+  border-radius: 3.5mm;
   padding: 4mm;
 }
 .qd .hero-card {
@@ -291,7 +335,7 @@
   gap: 1mm;
 }
 .qd .stat .v {
-  font-size: 15pt;
+  font-size: 17pt;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.05;
@@ -301,7 +345,7 @@
   color: var(--hero-ink);
 }
 .qd .stat .s {
-  font-size: 7.4pt;
+  font-size: 7.8pt;
   color: var(--muted);
 }
 .qd .hero-card .stat .s {
@@ -366,7 +410,7 @@
 .qd table.t {
   width: 100%;
   border-collapse: collapse;
-  font-size: 8.4pt;
+  font-size: 8.8pt;
 }
 .qd table.t th {
   text-align: left;
