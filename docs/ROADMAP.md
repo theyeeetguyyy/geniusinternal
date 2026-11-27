@@ -25,16 +25,16 @@ Status: ✅ done · 🟡 in progress · ⬜ not started. Keep this in step with 
 ## Phase 2 · Quote (the main tool)
 - ✅ Quote engine port (calc, charts, drawings, 3D)
 - ✅ New proposal: 3 designs, 11 core + 5 optional pages (Structure with zoom callouts, Our work, Thank you added from the reference quotes), per-page design mixing
-- ✅ Editor: 7-step flow with preview that follows the step, products from inventory, overflow warnings, autosave
+- ✅ Editor: one page, Customer / System / Price first and optional sections after; preview follows; products from inventory; overflow and missing-price warnings; autosave; full screen
 - ✅ PDF export (headless Chromium on Vercel), print view
 - ✅ Customer link: phone-first page with live 3D, structure walk-through, UPI QR, Accept / Call me back; open tracking, WhatsApp share
 - ✅ Versions, statuses, convert to project
-- ✅ Templates: save a quote as a template; Settings → Quote templates (rename, default, on/off, order, delete)
-- ⬜ Price suggestion from inventory selling prices
+- ✅ Templates: Quotes → Templates, edited in the quote editor, price list by size, new quote from template or by copying an old quote
+- ✅ Price from the template price list (replaces selling prices on items)
 
 ## Phase 3 · Stock and money
-- ✅ Inventory: products, specs, prices + history, stock ledger, low stock
-- ✅ Purchasing: suppliers, purchase orders, goods receipt (partial / full), stock transfers, ledger undo entries
+- ✅ Inventory: items with automatic codes, cost + GST, specs, price history, stock ledger, low stock
+- ✅ Purchases (stock in) and Sales (material out per project or customer), editable with the ledger kept right; suppliers; stock corrections and transfers
 - ✅ Projects board with PM Surya Ghar / DISCOM stages, project page
 - ✅ Payments (verify / un-verify, edit, delete), expenses (approve / reject / back to pending, edit, delete), CSV export
 - ⬜ Receivables ageing, project margin report, CA export

@@ -11,7 +11,8 @@ Preview the designs any time with a fictional customer: `/print/sample?design=bo
 | Numbers (generation, GST split, subsidy, savings, payback, IRR, EMI) | `src/lib/quote/engine/calc.js` via `src/lib/quote/compute.ts` |
 | Charts and engineering drawings (SVG, mm units) | `src/lib/quote/engine/charts.js`, `drawings.js` |
 | 3D model of the client's plant (Three.js, rendered in the editor) | `src/lib/quote/engine/scene3d.js` |
-| Page components | `src/components/quote-doc/pages-1.tsx` (cover, about, system, components), `pages-2.tsx` (price, savings, journey), `pages-3.tsx` (warranty, accept, site, drawings, bom, compare), `pages-4.tsx` (structure, gallery, thanks) |
+| Page components | `src/components/quote-doc/pages-1.tsx` (cover, about, system with components), `pages-2.tsx` (price, savings, process and warranty), `pages-3.tsx` (order and contact, site, drawings, bom, compare), `pages-4.tsx` (structure, gallery, thanks) |
+| Template price list | `src/lib/quote/price-list.ts` (`priceFor(list, kWp)`) |
 | Structure zoom points (per photo) and callout wording | `src/lib/quote/structure.ts` |
 | Templates (what a template keeps) | `src/lib/quote/templates.ts` |
 | Tokens, A4 layout, the three designs | `src/components/quote-doc/quote-doc.css` |
@@ -19,11 +20,11 @@ Preview the designs any time with a fictional customer: `/print/sample?design=bo
 | Photos and brand logos | `public/quote/photos`, `public/quote/logos`, `public/brand` |
 
 ## Pages
-Core (on by default, 11 pages): Cover · About us · Your system (3D) · Structure (photo with zoom-in circles, spec table, trust badges) · Components and brands · Price and payment · Savings and payback · Process and scope · Warranty and service · Order and payment details (UPI QR pre-filled with the booking amount, bank details, terms, signatures) · Thank you (CO₂ impact, next steps, contact, office-location and WhatsApp QR codes).
+Core (on by default, 8 pages): Cover · Why Genius Solar (photos, proprietor's note, facts band, credentials, brands) · Your system (3D model with numbered pins, 4 key numbers, components table with brand logos) · Structure (photo with zoom-in circles, spec table, trust badges; low structures get the side-view drawing) · Price and payment (cost after subsidy, price lines, included items, payment stages, EMI) · Savings (year-1, payback, 25-year, IRR, monthly units, unit cost, savings chart, CO₂) · Process and warranty (steps, warranty bars, response promise, free service) · Order and contact (order summary, UPI QR for the booking amount, bank details, documents needed, terms, signatures, contact with office and WhatsApp QR codes).
 
-Optional: Our work and awards · Site and design (sun path, roof layout) · Engineering drawings (structure elevation, single-line diagram) · Full bill of materials · How to compare quotes.
+Optional: Our work and awards · Site and roof layout · Engineering drawings · Full bill of materials · How to compare quotes · Thank-you page.
 
-Reference proposals these follow are in `../quot doc` (Indore Sunlight: structure callouts, thank-you page with QR codes; SolarSquare: structure trust badges, journey; old Genius quote: empanelment, recognition, real project photos).
+Every inner page has a title band (eyebrow, title with an accent word, intro). When the price is missing the document says "On request" and hides payback, IRR and EMI instead of printing ₹0.
 
 ## Designs
 Set per quote (`meta.design`) or per page (`pages[i].design`), so pages can be mixed.
@@ -36,10 +37,10 @@ Set per quote (`meta.design`) or per page (`pages[i].design`), so pages can be m
 All designs share structure; differences come from CSS custom properties on `.qd-page[data-design=…]` plus three cover layouts.
 
 ## Rules
-- A4 = 210 × 297 mm. Body box: top 22 mm, sides 14 mm, bottom 15 mm. Type in pt, spacing in mm.
+- A4 = 210 × 297 mm. Title band 50 mm; body box: top 56 mm, sides 13 mm, bottom 15 mm. Type in pt, spacing in mm. One block per page grows (`flex: 1`) so pages never end in a gap.
 - Images are absolutely positioned inside `.photo` frames so their natural size never pushes the layout.
 - If a page's body overflows, the editor outlines it red and names it: shorten text or remove rows.
-- Copy: short sentences, plain words, no em dashes, never name a competitor. `*word*` = accent. Tokens like `{kwp}`, `{client}`, `{annual}`, `{installDays}` fill in live.
+- Copy: short sentences, plain words, no em dashes, never name a competitor. `*word*` = accent. Tokens like `{kwp}`, `{client}`, `{annual}`, `{installDays}`, `{moduleBrand}`, `{inverterBrand}`, `{moduleTech}`, `{structureLine}` fill in live, so components and warranty follow the chosen products.
 - Numbers come only from `compute()`; never type a calculated figure into copy.
 - Charts follow the dataviz rules: thin marks, one axis, direct labels, text in ink colours.
 

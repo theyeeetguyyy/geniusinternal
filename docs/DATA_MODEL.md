@@ -10,7 +10,7 @@ All tables live in `public`, all have RLS. Migrations: `supabase/migrations`. Ge
 | `role_permissions` | which keys each role has |
 | `profiles` | one per auth user: employee code, name, phone, role, manager, targets, active |
 | `app_settings` | JSON settings by key: `company`, `bank`, `targets`, `crm`, `subsidy` |
-| `doc_sequences` | numbering: quote `GSS/{yy}/1016…`, project `GSP/{yy}/001`, employee `GS-001`, PO `PO/{fy}/001` |
+| `doc_sequences` | numbering: quote `GSS/{yy}/1016…`, project `GSP/{yy}/001`, employee `GS-001`, purchase `PUR/{fy}/001`, sale `SAL/{fy}/001` |
 | `audit_log` | field-level change history (trigger `tg_audit`) |
 | `notifications` | in-app notifications (realtime) |
 
@@ -29,18 +29,20 @@ Helpers: `has_perm(key)`, `is_active()`, `is_owner()`, `my_access()` (profile + 
 
 RPC: `log_call(lead, outcome, duration, notes, direction, stage, temperature, lost_reason, next_at, next_type, next_title)`.
 
-## Inventory (`0300`)
+## Inventory (`0300`, `1700`)
 | Table | Purpose |
 |---|---|
-| `product_categories` | with `kind` (panel, inverter, structure …) |
-| `products` | catalogue with `specs` JSON used by the quote engine, selling price, GST, HSN |
-| `product_costs` | cost + last purchase price (needs `inventory.view_costs`) |
-| `product_price_history` | every price change |
-| `warehouses` | stock locations (one default) |
-| `suppliers`, `purchase_orders`, `purchase_order_items` | purchasing; PO totals kept by trigger |
-| `stock_movements` | append-only ledger (+in / −out) |
-| `serial_numbers` | panel/inverter serials for warranty |
-Views: `stock_levels` (product × location), `product_stock` (product total + low flag). RPCs: `receive_purchase`, `transfer_stock`.
+| `product_categories` | with `kind` (panel, inverter, structure …); panels and inverters appear in the quote maker |
+| `products` | items: code `sku` (empty = next number, trigger `products_sku`), unit, HSN, `gst_rate` (default 18), `specs` JSON used by the quote engine. `sell_price` / `mrp` are no longer used by the app |
+| `product_costs` | cost price before GST + last purchase rate and date (needs `inventory.view_costs`) |
+| `product_price_history` | every cost / purchase-rate change |
+| `warehouses` | godowns (one default) |
+| `suppliers` | who you buy from |
+| `stock_docs` | purchases (`kind = purchase`: supplier, bill no., totals before GST / GST / total) and sales (`kind = sale`: project and / or customer name). Numbers `PUR/{fy}/001`, `SAL/{fy}/001` |
+| `stock_doc_lines` | item, qty, rate before GST and GST % (purchases only) |
+| `stock_movements` | append-only ledger (+in / −out); `doc_id` links a row to its purchase or sale |
+| `serial_numbers` | panel/inverter serials for warranty (no screen yet) |
+Views: `stock_levels` (product × godown), `product_stock` (product total + low flag). RPCs: `save_stock_doc(id, doc, lines, update_costs)` (create / edit; posts only the difference to the ledger), `delete_stock_doc(id)` (posts the reversal), `next_product_sku()`, `transfer_stock`.
 
 ## Quotes (`0400`)
 | Table | Purpose |
@@ -72,7 +74,7 @@ RPC: `convert_quote_to_project`.
 | Follow-ups | `tasks.view_all` `tasks.assign` |
 | Reports | `reports.view_team` `attendance.view_team` |
 | Quotes | `quotes.create` `quotes.view_all` `quotes.edit_all` `quotes.delete` `quotes.templates` |
-| Inventory | `inventory.view` `inventory.manage_products` `inventory.view_costs` `inventory.adjust` `inventory.purchase` |
+| Inventory | `inventory.view` (stock, sales, ledger) `inventory.manage_products` (items, categories, godowns) `inventory.view_costs` (cost prices, purchase rates) `inventory.adjust` (sales, corrections, transfers) `inventory.purchase` (purchases, suppliers) |
 | Projects | `projects.view` `projects.create` `projects.manage` |
 | Accounts | `payments.record` `accounts.view` `accounts.manage` |
 | Team | `team.manage` `roles.manage` |

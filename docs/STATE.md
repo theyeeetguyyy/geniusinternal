@@ -1,43 +1,33 @@
 # Current state
 
-_Last updated: 2026-11-25 (end of session 2)._
+_Last updated: 2026-11-27 (end of session 3)._
 
 ## Live
 - App: **https://geniusinternal.vercel.app** (Vercel project `geniusinternal`, auto-deploys from GitHub `main`).
-- Supabase project `nijzmovxzczynuhxkxlu` (Mumbai). Migrations 0100–1600 applied. Signups off, anonymous off, min password 8.
-- Owner account exists (`GS-001`, does not take calls). No other staff yet. The temporary QA account used for testing (`GS-002`) and its test quote were removed at the end of session 2.
-- Data: 14 products, 3 quote templates, 1 project made by the owner while trying the app (`GSP/26/001`). No leads, quotes, payments or expenses yet.
-- Quote numbers: the next quote gets `GSS/26/1018` (1016 and 1017 were used by test quotes; numbers never roll back).
+- Supabase project `nijzmovxzczynuhxkxlu` (Mumbai). Migrations 0100–1700 applied. Signups off, anonymous off, min password 8.
+- People: owner `GS-001` and a manager `GS-003` (neither takes calls). No callers yet.
+- Data the owner made while trying the app: items with codes 1–3 (the 14 seeded items are switched off), 1 supplier, 2 projects, 1 draft quote (`GSS/26/1021`, no price yet), 6 hand stock entries from before purchases existed (they stay in the ledger and count on the project page). No purchases or sales documents yet.
+- Next numbers: quote `GSS/26/1022`, purchase `PUR/26-27/001`, sale `SAL/26-27/001`, item code `4`.
 
 ## Built and verified
-- Checks: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test` (5 unit tests), `npm run db:test` (9 groups, rolled back on prod) all pass.
-- **Signed-in pass on production (session 2, as a Manager):** home, leads, follow-ups (add, edit, done + undo, delete), quotes list (row menu, PDF download), quote editor (steps, new pages, save as template), accounts, allot work, inventory, projects all load with no console errors. Server PDF prints all pages, including the new Structure and Thank-you pages and their QR codes.
-- **Customer link `/q/<token>`** is phone-first (scrolling page) with a live 3D model of the plant, the structure walk-through, price, savings, payment (UPI QR) and Accept / Call me back buttons. Checked at 390 × 844.
+- Checks: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test` (10 unit tests), `npm run db:test` (10 groups incl. purchases/sales, rolled back on prod) all pass.
+- Proposal: all three designs, all 14 pages, and the "price missing" and "low structure" cases render with no page overflow on screen and in a headless-Chrome PDF (`/print/sample?design=…&all=1&price=0&structure=low`).
+- **Not yet clicked through signed in** (session 3 could not create a test login on production): the new inventory screens (items, purchases, sales, stock ledger, correct stock), the quote editor, templates and the new-quote form. They pass typecheck, lint and build; check them once on a laptop and a phone (see Next steps).
 
-## What changed in session 2
-- **Supervisors vs callers** (`profiles.takes_calls`): the owner and managers do not take calls. They get an **Allot work** page (callers' load, unassigned pool, share out evenly, move leads, give tasks); callers get the call queue. Home, reports and insights no longer judge supervisors on calls.
-- **Everything editable**, with confirm dialogs and Undo where it matters:
-  - Follow-ups: add / edit / delete (type, priority, who, linked customer, notes), done and snooze with Undo, "Not done yet".
-  - Timeline: authors edit or delete what they typed; edits and deletes go to the audit log.
-  - Leads: stage moves with Undo; bulk give-to, stage, won / lost with reason, hot / cold, delete; row menu.
-  - Quotes list: open, duplicate, customer link, PDF, open lead, delete (+ bulk delete). Editor asks before deleting or starting a project.
-  - Quote templates: "Save as template" in the editor; Settings → Quote templates (rename, default, on/off, order, delete).
-  - Projects: new project by hand, edit, status, delete (owner); stage moves ask first and can be undone.
-  - Accounts: payments and expenses in searchable tables with CSV; edit, verify / un-verify, approve / reject / back to pending, delete. Payment edits keep the project timeline in step.
-  - Inventory: products CRUD, stock levels, transfers, ledger with undo entry, suppliers, purchase orders (draft → receive → partial / received), setup lists.
-- **Quote editor** is a 7-step flow (Customer, System, Price, Payment, Design, Wording, Photos); the preview jumps to the page each step changes.
-- **Proposal pages from the reference quotes** (`../quot doc`): Structure page (our photo with zoom-in circles on the frame joint, bracing, column, pedestal; spec table; trust badges), Our work page (optional: project photos, award, Adani certificate, empanelment), Thank-you closing page (CO₂ impact, next steps, contact, QR codes for office location and WhatsApp). New quotes have 11 pages on.
-- Shared building blocks: `DataTable` (search, sort, pages, CSV, row menu, bulk bar), `confirm()`, `ModuleTabs`, denser tables and page headers.
-- New SVG app icon (no white box), PWA icons regenerated.
+## What changed in session 3
+- **Inventory = Purchases + Sales.** A purchase is a supplier bill (items, qty, rate before GST, GST per line, totals with GST); saving it fills the godown. A sale is material sent to a project or customer; saving it empties the godown. Both stay editable and deletable: the database posts only the difference to the append-only ledger and a delete posts the reversal (D15). Rates fill in from the last purchase; a switch decides whether a purchase also updates the items' cost price.
+- **Items**: code numbered automatically; cost price before GST with GST 5/12/18 % (or any rate) and the cost with GST shown everywhere (list, item page, stock value). No selling price. "Correct stock" handles opening stock, returns, damage and count corrections. Project page shows material sent per item with value at cost.
+- **Quotes**: the editor opens full screen (the app top bar no longer covers its toolbar). One page: Customer, System, Price first; everything else in optional sections. Templates live on Quotes → Templates, open in the same editor, and carry a price list by plant size. New quote = template or copy of an old quote + customer + size + price (D17).
+- **Proposal design**: bold title band on every page, 8 pages by default, balanced layouts, nothing printed that does not apply (D16).
 
 ## Known issues / notes
 - Vercel Hobby is non-commercial by Vercel's terms: move to Pro when the team depends on it.
 - Secret key and DB password were shared in chat during setup: rotate both (RUNBOOK → Keys).
-- Product selling prices are empty: fill them in Inventory → Products. Add the inverter sizes you sell.
-- Local `next dev` on this Windows machine can fail with `0xc0000142` (child process cannot start). Use `npm run build && npx next start -p 3001` to preview locally.
-- The old quote tool is archived at `../_archive/quotation-maker-software-backup-2026-11-25.zip`. Delete when no longer needed.
+- Item 2 ("end clamp") has GST 0 % and no cost price; item "Waree panel" (code 1) is switched off. Fix in Inventory → Items if they are wrong.
+- The draft quote `GSS/26/1021` was made with the old page set; its Components and Warranty pages are now part of "Your system" and "Process and warranty". Open it once to check, or delete it.
+- Local `next dev` on this Windows machine can fail with `0xc0000142`. Use `npm run build && npx next start -p 3001` to preview locally.
 
 ## Next steps
-1. Owner: Settings (check company, bank UPI ID) → Inventory prices → Team → add the callers (Takes calls on) → give them leads on Allot work.
-2. Make the first real quote; open the customer link on a phone; download the PDF.
-3. Phase 4: lead CSV import and website lead API, audit log viewer for the owner ("who changed what"), AI side panel (Gemini), weekly owner digest, service / AMC, attendance.
+1. Owner: one signed-in check of the new screens on laptop and phone: add an item (code fills itself, cost + GST), record the first purchase (fills the godown), record a sale for a project, edit and delete each once, open a project's material list; open Quotes → Templates, add a price list to the default template, make a quote from it, download the PDF.
+2. Settings: check company, bank UPI ID. Team: add the callers (Takes calls on) and give them leads on Allot work.
+3. Phase 4: lead CSV import and website lead API, audit log viewer ("who changed what"), AI side panel (Gemini), weekly owner digest, service / AMC, attendance.

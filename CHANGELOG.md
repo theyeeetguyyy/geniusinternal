@@ -4,6 +4,27 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com), ver
 
 ## [Unreleased]
 
+### Added (session 3)
+- Inventory as purchases and sales: **Purchases** (supplier bill: items, qty, rate before GST, GST per line, totals with GST; saving fills the godown) and **Sales** (material sent to a project or customer; saving empties the godown). Both editable and deletable at any time: the database posts only the difference to the append-only ledger, and a delete posts the reversal. Copy as new, "Buy more" from an item, "Send material" from a project.
+- Items: code (SKU) numbered automatically (next number after the highest all-digit code); GST 5 / 12 / 18 % one tap, any other rate typed; cost price before GST with the cost including GST shown in the form, list, item page and stock value. No selling price or MRP fields.
+- Fast entry: searchable item picker (name, code, brand) with stock shown; Enter after the rate/qty adds the next item; a typed name that does not exist can be added as a new item on the spot; new suppliers from the purchase form.
+- "Correct stock" for opening stock, returns from site, damage and count corrections (with a before → after preview). Stock ledger links every entry to its purchase or sale.
+- Project page: material sent from the godown, summed per item, with value at today's cost.
+- Quote templates on Quotes → Templates: open a template in the same editor as a quote (sample customer), price list by plant size (sizes in between worked out), make default, duplicate, hide, reorder, delete, new quote from a template.
+- New quote form: start from a template or copy an old quote, type the customer, panels (suggested from the bill), inverter, price (from the template's price list).
+- Quote editor: one page with the three things every quote needs (Customer, System, Price) and everything else in optional sections that open one at a time; the preview jumps to the matching page. Design switch above the preview. Warnings when the price is missing or the inverter does not suit the panels.
+- Proposal document: bold title band on every page, 8 pages by default (system and components, process and warranty, order and contact merged), balanced layouts, brand names follow the chosen panel and inverter, nothing printed that does not apply (no ₹0, no "elevated" claims on low structures, no TOPCon claims for other panels). `/print/sample` takes `&price=0` and `&structure=low` for checks.
+- Command menu: New purchase, New sale.
+
+### Changed (session 3)
+- Quote editor opens full screen: no app top bar or phone tab bar over its toolbar, and the page itself no longer scrolls (fixes the top bar covering the quote toolbar).
+- Settings no longer has a quote templates tab (moved to Quotes → Templates).
+- db: migration 1700: `stock_docs`, `stock_doc_lines`, `save_stock_doc()`, `delete_stock_doc()`, `next_product_sku()`, automatic SKU trigger, GST default 18 and 0–100; purchase orders, `receive_purchase` and `stock_movements.po_id` removed (they were never used); direct ledger entries need "Move stock"; plain wording for inventory permissions.
+
+### Fixed (session 3)
+- RLS test no longer fails when a lead shared out on a tie lands with the same caller.
+- Quote dates use the India date (not UTC) when a quote is created.
+
 ### Added (session 2)
 - Supervisors vs callers (`profiles.takes_calls`): Allot work page (callers' load, unassigned pool, share out evenly, move leads, give tasks); role-aware navigation, home and reports.
 - Edit and delete across the app with confirm dialogs and Undo: follow-ups, timeline entries, leads (bulk actions), projects, payments, expenses, quotes (row menu, bulk delete), quote templates (save from a quote, manage in Settings).
