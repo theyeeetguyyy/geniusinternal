@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -30,13 +31,16 @@ function useSettingsRow(key: SettingKey) {
   });
 }
 
+const TABS = ["company", "bank", "targets", "whatsapp", "lists"];
+
 export function SettingsView() {
   const access = useAccess();
+  const asked = useSearchParams().get("tab") ?? "";
   if (!access.can("settings.manage")) return <p className="py-20 text-center text-sm text-muted-foreground">You do not have access to settings.</p>;
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Settings" description="Company details used on quotes, targets, WhatsApp messages and lists. Quote templates are under Quotes → Templates." />
-      <Tabs defaultValue="company">
+      <Tabs defaultValue={TABS.includes(asked) ? asked : "company"}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="company">Company</TabsTrigger>
           <TabsTrigger value="bank">Bank</TabsTrigger>

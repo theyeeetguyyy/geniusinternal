@@ -32,10 +32,10 @@ export function Cover(p: PageProps) {
 function coverFacts(p: PageProps) {
   const { q, c } = p;
   return [
-    { k: "Solar panels", v: `${c.count} × ${q.system.module.brand} ${c.watt} Wp` },
-    { k: "Inverter", v: `${q.system.inverter.brand} ${q.system.inverter.kw} kW` },
-    { k: "Structure", v: structureFact(q) },
-    { k: "Saves you", v: c.year1 > 0 ? `${lakh(c.year1, 2)} a year` : `${num(c.annual)} units a year` },
+    { k: "Solar panels", v: `${c.count} × ${q.system.module.brand} ${c.watt} Wp`, e: "system:system.module.count" },
+    { k: "Inverter", v: `${q.system.inverter.brand} ${q.system.inverter.kw} kW`, e: "system:system.inverter.productId" },
+    { k: "Structure", v: structureFact(q), e: "system:site.clearHeightFt" },
+    { k: "Saves you", v: c.year1 > 0 ? `${lakh(c.year1, 2)} a year` : `${num(c.annual)} units a year`, e: "savings:energy.tariff" },
   ];
 }
 
@@ -45,13 +45,13 @@ function CoverBold(p: PageProps) {
   const { q, c, t, ctx } = p;
   return (
     <Page id="cover" design={p.design} chrome={false} n={p.n} total={p.total} q={q} ctx={ctx} className="cover-bold">
-      <div className="img">
+      <div className="img" data-edit="photos:photos.cover">
         <img src={PHOTO(q.photos.cover)} alt="" />
       </div>
       <SunMotif size={150} opacity={0.85} style={{ position: "absolute", right: "-58mm", top: "120mm" }} />
       <div className="cover-top">
         <img className="logo" src="/brand/logo-white.png" alt="Genius Solar" />
-        <div className="meta">
+        <div className="meta" data-edit="meta:meta.status">
           {ctx.draft ? <div style={{ color: "var(--gold-2)" }}>Draft pricing</div> : null}
           <div>Proposal {ctx.number}</div>
           <div>{fmtDocDate(ctx.issueDate)}</div>
@@ -59,15 +59,15 @@ function CoverBold(p: PageProps) {
       </div>
       <div className="cover-text">
         <div className="eyebrow" style={{ color: "var(--gold-2)" }}>
-          <Rich s={q.copy.cover.kicker} t={t} />
+          <span data-edit="wording:copy.cover.kicker"><Rich s={q.copy.cover.kicker} t={t} /></span>
         </div>
         {t.client ? (
-          <div className="client" style={{ marginTop: "3mm" }}>
+          <div className="client" data-edit="customer:client.name" style={{ marginTop: "3mm" }}>
             {t.client}
           </div>
         ) : null}
-        {placeOf(p) ? <div className="for">{placeOf(p)}</div> : null}
-        <div className="size">
+        {placeOf(p) ? <div className="for" data-edit="customer:client.address">{placeOf(p)}</div> : null}
+        <div className="size" data-edit="system:system.module.count">
           <span className="n">{c.kwpLabel}</span>
           <span className="u">kWp</span>
           <span className="d">on-grid rooftop solar plant</span>
@@ -75,14 +75,14 @@ function CoverBold(p: PageProps) {
       </div>
       <div className="cover-facts">
         {coverFacts(p).map((f) => (
-          <div key={f.k}>
+          <div key={f.k} data-edit={f.e}>
             <div className="label">{f.k}</div>
             <div className="v">{f.v}</div>
           </div>
         ))}
       </div>
       <div className="cover-foot">
-        <span>
+        <span data-edit="meta:meta.preparedBy">
           Prepared by {[q.meta.preparedBy, q.meta.preparedRole].filter(Boolean).join(", ")}
           {q.meta.preparedPhone ? ` · ${q.meta.preparedPhone}` : ""}
         </span>
@@ -96,16 +96,16 @@ function CoverClean(p: PageProps) {
   const { q, c, t, ctx } = p;
   return (
     <Page id="cover" design={p.design} chrome={false} n={p.n} total={p.total} q={q} ctx={ctx} className="cover-clean">
-      <div className="img">
+      <div className="img" data-edit="photos:photos.cover">
         <img src={PHOTO(q.photos.cover)} alt="" />
       </div>
       <div className="side">
         <img className="logo" src="/brand/logo-dark.png" alt="Genius Solar" />
         <div style={{ marginTop: "14mm" }}>
           <div className="eyebrow">
-            <Rich s={q.copy.cover.kicker} t={t} />
+            <span data-edit="wording:copy.cover.kicker"><Rich s={q.copy.cover.kicker} t={t} /></span>
           </div>
-          <div className="label" style={{ marginTop: "2mm" }}>
+          <div className="label" data-edit="meta:meta.status" style={{ marginTop: "2mm" }}>
             {ctx.number} · {fmtDocDate(ctx.issueDate)}
             {ctx.draft ? " · Draft" : ""}
           </div>
@@ -116,11 +116,11 @@ function CoverClean(p: PageProps) {
               <div className="small" style={{ fontSize: "9pt", marginBottom: "3mm" }}>
                 Prepared for
               </div>
-              <div style={{ fontSize: "18pt", fontWeight: 700, color: "var(--navy)", letterSpacing: "-0.03em", lineHeight: 1.1 }}>{t.client}</div>
+              <div data-edit="customer:client.name" style={{ fontSize: "18pt", fontWeight: 700, color: "var(--navy)", letterSpacing: "-0.03em", lineHeight: 1.1 }}>{t.client}</div>
             </>
           ) : null}
-          {placeOf(p) ? <div className="small">{placeOf(p)}</div> : null}
-          <div className="n" style={{ marginTop: "9mm" }}>
+          {placeOf(p) ? <div className="small" data-edit="customer:client.address">{placeOf(p)}</div> : null}
+          <div className="n" data-edit="system:system.module.count" style={{ marginTop: "9mm" }}>
             {c.kwpLabel}
             <small> kWp</small>
           </div>
@@ -128,13 +128,13 @@ function CoverClean(p: PageProps) {
         </div>
         <div className="facts">
           {coverFacts(p).map((f) => (
-            <div key={f.k}>
+            <div key={f.k} data-edit={f.e}>
               <div className="label">{f.k}</div>
               <div className="v">{f.v}</div>
             </div>
           ))}
         </div>
-        <div className="small" style={{ marginTop: "8mm" }}>
+        <div className="small" data-edit="meta:meta.preparedBy" style={{ marginTop: "8mm" }}>
           {[q.meta.preparedBy, q.meta.preparedRole].filter(Boolean).join(", ")}
           {q.meta.preparedPhone ? ` · ${q.meta.preparedPhone}` : ""}
           <br />
@@ -158,7 +158,7 @@ function CoverRoyal(p: PageProps) {
       <SunMotif size={110} opacity={0.5} style={{ position: "absolute", right: "-30mm", top: "-28mm" }} />
       <div className="cover-top">
         <img className="logo" src="/brand/logo-white.png" alt="Genius Solar" style={{ height: "12mm" }} />
-        <div className="meta">
+        <div className="meta" data-edit="meta:meta.status">
           {ctx.draft ? <div style={{ color: "var(--gold)" }}>Draft pricing</div> : null}
           <div>Proposal {ctx.number}</div>
           <div>{fmtDocDate(ctx.issueDate)}</div>
@@ -166,20 +166,20 @@ function CoverRoyal(p: PageProps) {
       </div>
       <div style={{ position: "absolute", left: "14mm", top: "40mm", width: "92mm", color: "#fff" }}>
         <div className="eyebrow" style={{ color: "var(--gold)" }}>
-          <Rich s={q.copy.cover.kicker} t={t} />
+          <span data-edit="wording:copy.cover.kicker"><Rich s={q.copy.cover.kicker} t={t} /></span>
         </div>
         <div style={{ fontSize: "31pt", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1, marginTop: "4mm" }}>
           Solar power plant
           <br />
-          <span style={{ color: "var(--gold)" }}>{c.kwpLabel} kWp</span>
+          <span data-edit="system:system.module.count" style={{ color: "var(--gold)" }}>{c.kwpLabel} kWp</span>
         </div>
         {t.client ? (
           <>
             <div style={{ marginTop: "9mm", fontSize: "9pt", opacity: 0.75 }}>Prepared for</div>
-            <div style={{ fontSize: "17pt", fontWeight: 700, marginTop: "1mm" }}>{t.client}</div>
+            <div data-edit="customer:client.name" style={{ fontSize: "17pt", fontWeight: 700, marginTop: "1mm" }}>{t.client}</div>
           </>
         ) : null}
-        {placeOf(p) ? <div style={{ fontSize: "9pt", opacity: 0.75 }}>{placeOf(p)}</div> : null}
+        {placeOf(p) ? <div data-edit="customer:client.address" style={{ fontSize: "9pt", opacity: 0.75 }}>{placeOf(p)}</div> : null}
       </div>
       <div
         style={{
@@ -194,11 +194,11 @@ function CoverRoyal(p: PageProps) {
           boxShadow: "0 3mm 10mm rgba(0,0,0,0.25)",
         }}
       >
-        <img src={PHOTO(q.photos.cover)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img data-edit="photos:photos.cover" src={PHOTO(q.photos.cover)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </div>
       <div style={{ position: "absolute", left: "14mm", right: "14mm", top: "228mm", display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "3mm" }}>
         {coverFacts(p).map((f) => (
-          <div key={f.k} style={{ background: "#eef2ff", borderRadius: "3mm", padding: "3.5mm" }}>
+          <div key={f.k} data-edit={f.e} style={{ background: "#eef2ff", borderRadius: "3mm", padding: "3.5mm" }}>
             <div className="label" style={{ color: "#4b5b9c" }}>
               {f.k}
             </div>
@@ -207,7 +207,7 @@ function CoverRoyal(p: PageProps) {
         ))}
       </div>
       <div style={{ position: "absolute", left: "14mm", right: "14mm", bottom: "10mm", display: "flex", justifyContent: "space-between", fontSize: "8pt", color: "var(--navy)" }}>
-        <span>
+        <span data-edit="meta:meta.preparedBy">
           {[q.meta.preparedBy, q.meta.preparedRole].filter(Boolean).join(", ")}
           {q.meta.preparedPhone ? ` · ${q.meta.preparedPhone}` : ""}
         </span>
@@ -244,20 +244,20 @@ export function About(p: PageProps) {
       <div className="qd-body">
         <div style={{ display: "grid", gridTemplateColumns: "106mm 1fr", gap: "4mm", flex: 1, minHeight: "84mm" }}>
           <div style={{ display: "grid", gridTemplateColumns: "1.25fr 1fr", gridTemplateRows: "minmax(0,1fr) minmax(0,1fr)", gap: "3mm", minHeight: 0 }}>
-            <div className="photo" style={{ gridRow: "span 2" }}>
+            <div className="photo" data-edit="photos:photos.about.0" style={{ gridRow: "span 2" }}>
               <img src={PHOTO(photos[0] ?? "team-under-array.jpg")} alt="" />
             </div>
-            <div className="photo">
+            <div className="photo" data-edit="photos:photos.about.1">
               <img src={PHOTO(photos[1] ?? "handover-ceremony.jpg")} alt="" />
             </div>
-            <div className="photo">
+            <div className="photo" data-edit="photos:photos.about.2">
               <img src={PHOTO(photos[2] ?? "crew-rooftop.jpg")} alt="" />
             </div>
           </div>
           <div className="hero-card" style={{ display: "flex", flexDirection: "column", gap: "3mm", position: "relative", overflow: "hidden" }}>
             <SunMotif size={70} opacity={0.35} style={{ position: "absolute", right: "-26mm", top: "-26mm" }} />
             <div className="label">A note from the proprietor</div>
-            <p style={{ margin: 0, fontSize: "10.4pt", lineHeight: 1.5 }}>
+            <p data-edit="wording:copy.note.body" style={{ margin: 0, fontSize: "10.4pt", lineHeight: 1.5 }}>
               <Rich s={q.copy.note.body} t={t} />
             </p>
             <div style={{ marginTop: "auto", display: "flex", alignItems: "center", gap: "3mm" }}>
@@ -272,7 +272,7 @@ export function About(p: PageProps) {
           </div>
         </div>
 
-        <div className="hero-card" style={{ display: "grid", gridTemplateColumns: `repeat(${facts.length + promises.length}, 1fr)`, gap: "5mm", padding: "5mm 6mm" }}>
+        <div className="hero-card" data-edit="settings:company" style={{ display: "grid", gridTemplateColumns: `repeat(${facts.length + promises.length}, 1fr)`, gap: "5mm", padding: "5mm 6mm" }}>
           {facts.map((f) => (
             <div key={f.s} className="stat">
               <span className="v gold" style={{ fontSize: "24pt" }}>
@@ -290,7 +290,7 @@ export function About(p: PageProps) {
           ))}
         </div>
 
-        <div className="grid-2" style={{ gap: "3mm" }}>
+        <div className="grid-2" data-edit="settings:company" style={{ gap: "3mm" }}>
           {(co.credentials ?? []).slice(0, 4).map((cr, i) => {
             const Icon = CRED_ICONS[i % CRED_ICONS.length]!;
             return (
@@ -308,7 +308,7 @@ export function About(p: PageProps) {
         </div>
 
         {uniqueLogos.length ? (
-          <div style={{ display: "flex", alignItems: "center", gap: "6mm", padding: "1mm 1mm 0" }}>
+          <div data-edit="settings:company" style={{ display: "flex", alignItems: "center", gap: "6mm", padding: "1mm 1mm 0" }}>
             <span className="label" style={{ flex: "none" }}>
               Brands we install
             </span>
@@ -348,7 +348,7 @@ export function System(p: PageProps) {
       <div className="qd-body">
         <div style={{ display: "grid", gridTemplateColumns: "124mm 1fr", gap: "4mm" }}>
           {/* Same aspect as the 3D picture (1820 x 1120) so the numbered pins land exactly. */}
-          <div className="render" style={{ aspectRatio: "182 / 112" }}>
+          <div className="render" data-edit="site:site.roofWidth" style={{ aspectRatio: "182 / 112" }}>
             {shot?.src ? (
               <>
                 <img src={shot.src} alt="3D model of your solar plant" style={{ position: "absolute", inset: 0 }} />
@@ -371,14 +371,14 @@ export function System(p: PageProps) {
             )}
           </div>
           <div style={{ display: "grid", gridTemplateRows: "repeat(4, 1fr)", gap: "2.6mm" }}>
-            <Big icon={Sun} label="System size" v={`${c.kwpLabel} kWp`} s={`${c.count} panels of ${c.watt} Wp`} />
-            <Big icon={Zap} label="Inverter" v={`${q.system.inverter.kw} kW`} s={`${q.system.inverter.brand}, ${String(q.system.inverter.phase).toLowerCase()}`} />
-            <Big icon={Gauge} label="Generation" v={num(c.annual)} s="units a year (estimated)" />
-            <Big icon={Wallet} label="Saves you" v={lakh(c.year1, 2)} s="in the first year" />
+            <Big e="system:system.module.count" icon={Sun} label="System size" v={`${c.kwpLabel} kWp`} s={`${c.count} panels of ${c.watt} Wp`} />
+            <Big e="system:system.inverter.productId" icon={Zap} label="Inverter" v={`${q.system.inverter.kw} kW`} s={`${q.system.inverter.brand}, ${String(q.system.inverter.phase).toLowerCase()}`} />
+            <Big e="system:system.module.count" icon={Gauge} label="Generation" v={num(c.annual)} s="units a year (estimated)" />
+            <Big e="savings:energy.tariff" icon={Wallet} label="Saves you" v={lakh(c.year1, 2)} s="in the first year" />
           </div>
         </div>
         {pins.length ? (
-          <div className="legend" style={{ gridTemplateColumns: "repeat(3, 1fr)", marginTop: "-1mm" }}>
+          <div className="legend" data-edit="system:system.module.count" style={{ gridTemplateColumns: "repeat(3, 1fr)", marginTop: "-1mm" }}>
             {pins.map((it) => (
               <div key={it.id} style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 <span className="k" style={it.i === 0 ? { background: "var(--gold)", color: "var(--navy)" } : undefined}>
@@ -392,7 +392,7 @@ export function System(p: PageProps) {
 
         <div style={{ flex: 1, minHeight: 0 }}>
         <table className="t" style={{ height: "100%" }}>
-          <thead>
+          <thead data-edit="components:bom">
             <tr style={{ height: "7mm" }}>
               <th style={{ width: "40mm" }}>What goes on your roof</th>
               <th style={{ width: "27mm" }}>Brand</th>
@@ -408,7 +408,7 @@ export function System(p: PageProps) {
               const make = fill(r.make);
               const logo = logoFor(make);
               return (
-                <tr key={i}>
+                <tr key={i} data-edit={`components:bom.${i}`}>
                   <td style={{ fontWeight: 650, color: "var(--navy)" }}>{fill(r.item)}</td>
                   <td>{logo ? <img src={logo} alt={make} style={{ height: "6mm", maxWidth: "25mm", objectFit: "contain" }} /> : <span style={{ fontWeight: 600 }}>{make}</span>}</td>
                   <td>{fill(r.spec)}</td>
@@ -427,9 +427,9 @@ export function System(p: PageProps) {
   );
 }
 
-function Big({ icon: Icon, label, v, s }: { icon: typeof Sun; label: string; v: string; s: string }) {
+function Big({ icon: Icon, label, v, s, e }: { icon: typeof Sun; label: string; v: string; s: string; e?: string }) {
   return (
-    <div className="card stat" style={{ padding: "3mm 3.6mm", justifyContent: "center" }}>
+    <div className="card stat" data-edit={e} style={{ padding: "3mm 3.6mm", justifyContent: "center" }}>
       <span className="label" style={{ display: "flex", alignItems: "center", gap: "1.4mm" }}>
         <Icon size={11} /> {label}
       </span>

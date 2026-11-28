@@ -782,6 +782,14 @@
   .qd-page.overflow {
     outline: 1mm solid #e5484d;
   }
+  /* Editor preview: click any block to edit it */
+  .qd-pickable .qd-page {
+    cursor: pointer;
+  }
+  .qd-pickable [data-edit]:hover:not(:has([data-edit]:hover)) {
+    outline: 0.5mm dashed #f5a300;
+    outline-offset: 0.5mm;
+  }
 }
 @media print {
   .qd-screen-wrap {

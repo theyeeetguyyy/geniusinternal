@@ -32,7 +32,7 @@ export type Bind = { get: (path: string) => unknown; set: (path: string, value: 
 /* ---------------- fields ---------------- */
 export function TextF({ b, path, label, placeholder, hint, span }: { b: Bind; path: string; label: string; placeholder?: string; hint?: string; span?: boolean }) {
   return (
-    <div className={cn("space-y-1", span && "col-span-2")}>
+    <div data-field={path} className={cn("space-y-1", span && "col-span-2")}>
       <Label className="text-xs">{label}</Label>
       <Input value={String(b.get(path) ?? "")} onChange={(e) => b.set(path, e.target.value)} placeholder={placeholder} className="h-8" />
       {hint ? <p className="text-[11px] text-muted-foreground">{hint}</p> : null}
@@ -43,7 +43,7 @@ export function TextF({ b, path, label, placeholder, hint, span }: { b: Bind; pa
 export function NumF({ b, path, label, suffix, step, hint, span }: { b: Bind; path: string; label: string; suffix?: string; step?: number; hint?: string; span?: boolean }) {
   const v = b.get(path);
   return (
-    <div className={cn("space-y-1", span && "col-span-2")}>
+    <div data-field={path} className={cn("space-y-1", span && "col-span-2")}>
       <Label className="text-xs">{label}</Label>
       <div className="relative">
         <Input
@@ -63,7 +63,7 @@ export function NumF({ b, path, label, suffix, step, hint, span }: { b: Bind; pa
 
 export function AreaF({ b, path, label, rows = 3, hint }: { b: Bind; path: string; label: string; rows?: number; hint?: string }) {
   return (
-    <div className="col-span-2 space-y-1">
+    <div data-field={path} className="col-span-2 space-y-1">
       <Label className="text-xs">{label}</Label>
       <Textarea value={String(b.get(path) ?? "")} rows={rows} onChange={(e) => b.set(path, e.target.value)} className="min-h-0 text-sm" />
       {hint ? <p className="text-[11px] text-muted-foreground">{hint}</p> : null}
@@ -73,7 +73,7 @@ export function AreaF({ b, path, label, rows = 3, hint }: { b: Bind; path: strin
 
 export function SelectF({ b, path, label, options, span }: { b: Bind; path: string; label: string; options: { v: string; l: string }[]; span?: boolean }) {
   return (
-    <div className={cn("space-y-1", span && "col-span-2")}>
+    <div data-field={path} className={cn("space-y-1", span && "col-span-2")}>
       <Label className="text-xs">{label}</Label>
       <Select value={String(b.get(path) ?? "")} onValueChange={(v) => b.set(path, v)}>
         <SelectTrigger className="w-full">
@@ -93,7 +93,7 @@ export function SelectF({ b, path, label, options, span }: { b: Bind; path: stri
 
 export function ToggleF({ b, path, label, hint }: { b: Bind; path: string; label: string; hint?: string }) {
   return (
-    <label className="col-span-2 flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+    <label data-field={path} className="col-span-2 flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
       <span>
         <span className="text-sm">{label}</span>
         {hint ? <span className="block text-[11px] text-muted-foreground">{hint}</span> : null}
@@ -108,10 +108,10 @@ export function LinesF({ b, path, label, hint }: { b: Bind; path: string; label:
   const list = (b.get(path) as string[] | undefined) ?? [];
   const update = (next: string[]) => b.set(path, next);
   return (
-    <div className="col-span-2 space-y-1.5">
+    <div data-field={path} className="col-span-2 space-y-1.5">
       <Label className="text-xs">{label}</Label>
       {list.map((line, i) => (
-        <div key={i} className="flex gap-1">
+        <div key={i} data-row={i} className="flex gap-1">
           <Input value={line} onChange={(e) => update(list.map((x, j) => (j === i ? e.target.value : x)))} className="h-8" />
           <RowButtons i={i} n={list.length} onMove={(d) => update(move(list, i, d))} onRemove={() => update(list.filter((_, j) => j !== i))} />
         </div>
@@ -131,13 +131,13 @@ export function RowsF({ b, path, label, cols, blank, hint, warn }: { b: Bind; pa
   const list = (b.get(path) as Record<string, unknown>[] | undefined) ?? [];
   const update = (next: Record<string, unknown>[]) => b.set(path, next);
   return (
-    <div className="col-span-2 space-y-2">
+    <div data-field={path} className="col-span-2 space-y-2">
       <Label className="text-xs">{label}</Label>
       {list.map((row, i) => (
-        <div key={i} className="rounded-lg border bg-muted/20 p-2">
+        <div key={i} data-row={i} className="rounded-lg border bg-muted/20 p-2">
           <div className="grid grid-cols-6 gap-1.5">
             {cols.map((c) => (
-              <div key={c.key} className={cn("space-y-0.5", c.width ?? "col-span-6")}>
+              <div key={c.key} data-col={c.key} className={cn("space-y-0.5", c.width ?? "col-span-6")}>
                 <span className="text-[10.5px] text-muted-foreground">{c.label}</span>
                 {c.type === "area" ? (
                   <Textarea

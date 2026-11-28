@@ -106,18 +106,18 @@ export function Page({
         <header className="qd-band">
           <SunMotif size={72} opacity={design === "clean" ? 0.55 : 0.4} style={{ position: "absolute", right: "-26mm", top: "12mm" }} />
           <div className="top">
-            <img src={design === "clean" ? "/brand/logo-dark.png" : "/brand/logo-white.png"} alt="Genius Solar" />
-            <span className="ref">
+            <img data-edit="settings:company" src={design === "clean" ? "/brand/logo-dark.png" : "/brand/logo-white.png"} alt="Genius Solar" />
+            <span className="ref" data-edit="customer:client.name">
               {ctx.number}
               {client ? ` · ${client}` : ""}
             </span>
           </div>
           <div className="eyebrow">{head.eyebrow}</div>
-          <h2 className="h1">
+          <h2 className="h1" data-edit={`wording:copy.${id}.title`}>
             <Rich s={head.title} t={t ?? {}} />
           </h2>
           {head.lead ? (
-            <p className="lead">
+            <p className="lead" data-edit={`wording:copy.${id}.lead`}>
               <Rich s={head.lead} t={t ?? {}} />
             </p>
           ) : null}
@@ -125,7 +125,7 @@ export function Page({
       ) : null}
       {children}
       {chrome ? (
-        <footer className="qd-foot">
+        <footer className="qd-foot" data-edit="settings:company">
           <span>
             <span className="num">{String(n).padStart(2, "0")}</span> / {String(total).padStart(2, "0")} · {title}
           </span>

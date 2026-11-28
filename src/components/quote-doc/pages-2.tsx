@@ -22,7 +22,7 @@ export function Price(p: PageProps) {
     <Page id="price" design={p.design} n={p.n} total={p.total} title="Price and payment" q={q} ctx={ctx} t={t} head={{ eyebrow: "Price and payment", title: q.copy.price.title, lead: q.copy.price.lead }}>
       <div className="qd-body">
         <div style={{ display: "grid", gridTemplateColumns: "70mm 1fr", gap: "4mm", flex: 1, minHeight: 0 }}>
-          <div className="hero-card" style={{ position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", gap: "2.6mm", padding: "5.5mm" }}>
+          <div className="hero-card" data-edit="price:pricing.items.0.amount" style={{ position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", gap: "2.6mm", padding: "5.5mm" }}>
             <SunMotif size={64} opacity={0.4} style={{ position: "absolute", right: "-24mm", bottom: "-24mm" }} />
             <div className="label">{pr.subsidy ? "Your cost after subsidy" : "Total price with GST"}</div>
             {priced ? (
@@ -41,13 +41,13 @@ export function Price(p: PageProps) {
             )}
             <div style={{ height: "0.3mm", background: "currentColor", opacity: 0.15, margin: "1mm 0" }} />
             {priced && pr.subsidy ? <Row k="Total price with GST" v={rupee(pr.total)} /> : null}
-            {pr.subsidy ? <Row k={q.pricing.subsidy.label} v={`− ${rupee(pr.subsidy)}`} gold /> : null}
+            {pr.subsidy ? <Row e="price:pricing.subsidy.enabled" k={q.pricing.subsidy.label} v={`− ${rupee(pr.subsidy)}`} gold /> : null}
             {priced ? <Row k="Price per watt" v={rupee(pr.perWp, 1)} /> : null}
-            {pr.subsidy ? <div style={{ fontSize: "7.6pt", opacity: 0.75, marginTop: "auto", lineHeight: 1.4, position: "relative" }}>{q.pricing.subsidy.note}</div> : null}
+            {pr.subsidy ? <div data-edit="price:pricing.subsidy.enabled" style={{ fontSize: "7.6pt", opacity: 0.75, marginTop: "auto", lineHeight: 1.4, position: "relative" }}>{q.pricing.subsidy.note}</div> : null}
           </div>
 
           <table className="t" style={{ fontSize: "9.2pt", height: "100%" }}>
-            <thead>
+            <thead data-edit="lines:pricing.items">
               <tr>
                 <th>What you pay for</th>
                 <th className="r">Amount</th>
@@ -55,7 +55,7 @@ export function Price(p: PageProps) {
             </thead>
             <tbody>
               {items.map((it, i) => (
-                <tr key={i}>
+                <tr key={i} data-edit={`lines:pricing.items.${i}`}>
                   <td style={{ verticalAlign: "middle" }}>
                     <b style={{ color: "var(--navy)" }}>{fillTokens(it.label, t)}</b>
                     {it.detail ? <span className="sub">{fillTokens(it.detail, t)}</span> : null}
@@ -66,18 +66,18 @@ export function Price(p: PageProps) {
                 </tr>
               ))}
               {pr.discount ? (
-                <tr>
+                <tr data-edit="price:pricing.discount.amount">
                   <td>{q.pricing.discount.label || "Discount"}</td>
                   <td className="r">− {rupee(pr.discount)}</td>
                 </tr>
               ) : null}
               {priced ? (
-                <tr>
+                <tr data-edit="lines:pricing.gst.supplyRate">
                   <td className="small">GST included ({num(pr.gstRate, 1)}% on the value of {rupee(pr.taxable)})</td>
                   <td className="r small">{rupee(pr.gst)}</td>
                 </tr>
               ) : null}
-              <tr className="total">
+              <tr className="total" data-edit="price:pricing.items.0.amount">
                 <td>Total price (GST included)</td>
                 <td className="r">{priced ? rupee(pr.total) : "On request"}</td>
               </tr>
@@ -86,7 +86,7 @@ export function Price(p: PageProps) {
         </div>
 
         {q.pricing.included.length ? (
-          <div className="card" style={{ padding: "3.6mm 4mm" }}>
+          <div className="card" data-edit="lines:pricing.included" style={{ padding: "3.6mm 4mm" }}>
             <div className="label" style={{ marginBottom: "2.2mm" }}>
               Included at no extra cost
             </div>
@@ -103,12 +103,12 @@ export function Price(p: PageProps) {
 
         {milestones.length ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "2.5mm" }}>
-            <div className="h2" style={{ margin: 0 }}>
+            <div className="h2" data-edit="payment:payment.milestones" style={{ margin: 0 }}>
               Pay in {milestones.length} stage{milestones.length === 1 ? "" : "s"}, linked to work done
             </div>
             <div className="steps" style={{ gridTemplateColumns: `repeat(${milestones.length}, 1fr)` }}>
               {milestones.map((m, i) => (
-                <div key={i} className="step" style={{ display: "flex", flexDirection: "column", gap: "1.6mm", padding: "4mm", minHeight: "34mm" }}>
+                <div key={i} className="step" data-edit={`payment:payment.milestones.${i}`} style={{ display: "flex", flexDirection: "column", gap: "1.6mm", padding: "4mm", minHeight: "34mm" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "2.4mm" }}>
                     <span className="badge">{i + 1}</span>
                     <span style={{ fontWeight: 700, color: "var(--navy)", fontSize: "10.4pt" }}>{m.label}</span>
@@ -123,12 +123,12 @@ export function Price(p: PageProps) {
                 </div>
               ))}
             </div>
-            {q.payment.note ? <div className="small">{q.payment.note}</div> : null}
+            {q.payment.note ? <div className="small" data-edit="payment:payment.note">{q.payment.note}</div> : null}
           </div>
         ) : null}
 
         {q.finance.enabled && priced ? (
-          <div style={{ display: "grid", gridTemplateColumns: `repeat(${fin.emis.length}, 1fr) 56mm`, gap: "3mm" }}>
+          <div data-edit="payment:finance.enabled" style={{ display: "grid", gridTemplateColumns: `repeat(${fin.emis.length}, 1fr) 56mm`, gap: "3mm" }}>
             {fin.emis.map((e) => (
               <div key={e.months} className="card" style={{ padding: "3.4mm" }}>
                 <div className="label">EMI for {e.months / 12} years</div>
@@ -154,9 +154,9 @@ export function Price(p: PageProps) {
   );
 }
 
-function Row({ k, v, gold }: { k: string; v: string; gold?: boolean }) {
+function Row({ k, v, gold, e }: { k: string; v: string; gold?: boolean; e?: string }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: "3mm", fontSize: "9pt", position: "relative" }}>
+    <div data-edit={e} style={{ display: "flex", justifyContent: "space-between", gap: "3mm", fontSize: "9pt", position: "relative" }}>
       <span style={{ opacity: 0.8 }}>{k}</span>
       <span style={{ fontWeight: 650 }} className={gold ? "gold" : undefined}>
         {v}
@@ -176,7 +176,7 @@ export function Savings(p: PageProps) {
   return (
     <Page id="savings" design={p.design} n={p.n} total={p.total} title="Savings" q={q} ctx={ctx} t={t} head={{ eyebrow: "Savings and payback", title: q.copy.savings.title, lead: q.copy.savings.lead }}>
       <div className="qd-body">
-        <div className="hero-card" style={{ display: "grid", gridTemplateColumns: `repeat(${priced ? 4 : 2}, 1fr)`, gap: "4mm", position: "relative", overflow: "hidden", padding: "5mm 5.5mm" }}>
+        <div className="hero-card" data-edit="savings:energy.tariff" style={{ display: "grid", gridTemplateColumns: `repeat(${priced ? 4 : 2}, 1fr)`, gap: "4mm", position: "relative", overflow: "hidden", padding: "5mm 5.5mm" }}>
           <HeroStat icon={Wallet} label="Saved in year 1" v={lakh(c.year1, 2)} s={`about ${rupee(c.monthlySavings)} a month`} />
           {priced ? <HeroStat icon={TrendingUp} label="Pays for itself in" v={`${c.paybackLabel} years`} s="then free electricity" /> : null}
           <HeroStat icon={Banknote} label={`Saved in ${c.years} years`} v={lakh(c.savingsTotal, 1)} s={priced ? `${num(c.roiMultiple, 1)}× what you pay` : "on your electricity bills"} />
@@ -184,7 +184,7 @@ export function Savings(p: PageProps) {
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 62mm", gap: "4mm" }}>
-          <div className="card" style={{ padding: "3.8mm" }}>
+          <div className="card" data-edit="system:system.module.count" style={{ padding: "3.8mm" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <div className="h2" style={{ margin: 0 }}>
                 Units every month
@@ -195,7 +195,7 @@ export function Savings(p: PageProps) {
             </div>
             <Svg html={monthlyBars(monthly, MONTHS, { w: 108, h: 56 })} style={{ marginTop: "2mm" }} />
           </div>
-          <div className="card" style={{ padding: "3.8mm", display: "flex", flexDirection: "column", gap: "3mm" }}>
+          <div className="card" data-edit="savings:energy.tariff" style={{ padding: "3.8mm", display: "flex", flexDirection: "column", gap: "3mm" }}>
             <div className="h2" style={{ margin: 0 }}>
               Cost of one unit
             </div>
@@ -208,7 +208,7 @@ export function Savings(p: PageProps) {
         </div>
 
         {priced ? (
-          <div className="card" style={{ padding: "3.8mm", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+          <div className="card" data-edit="savings:energy.escalation" style={{ padding: "3.8mm", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <div className="h2" style={{ margin: 0 }}>
                 Total savings against what you pay
@@ -223,12 +223,12 @@ export function Savings(p: PageProps) {
           <div style={{ flex: 1 }} />
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "3mm" }}>
+        <div data-edit="savings:energy.years" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "3mm" }}>
           <Eco icon={Leaf} v={`${num(c.co2Year, 1)} t`} s="CO₂ avoided every year" />
           <Eco icon={TreePine} v={num(c.trees)} s="trees' worth of clean air a year" />
           <Eco icon={Factory} v={`${num(c.co2Life, 0)} t`} s={`CO₂ avoided over ${c.years} years`} />
         </div>
-        <div className="small">
+        <div className="small" data-edit="savings:energy.escalation">
           Estimates use Indore sunlight data and normal losses (heat, dust, wiring). Grid rate ₹{q.energy.tariff} a unit, rising {q.energy.escalation}% a year; panels lose{" "}
           {q.system.module.degradationAnnual}% a year. Actual results depend on weather and use.
         </div>
@@ -296,7 +296,7 @@ export function Journey(p: PageProps) {
       <div className="qd-body">
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: "1fr", gap: "3mm", flex: 1, minHeight: 0 }}>
           {steps.map((s, i) => (
-            <div key={i} className="step" style={{ display: "flex", flexDirection: "column", gap: "1.6mm" }}>
+            <div key={i} className="step" data-edit={`process:journey.${i}`} style={{ display: "flex", flexDirection: "column", gap: "1.6mm" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "2mm" }}>
                 <span className="badge">{i + 1}</span>
                 <span className="chip" style={{ background: s.owner === "us" ? "var(--gold-soft)" : "#fff", color: s.owner === "us" ? "var(--gold-ink)" : "var(--ink-2)" }}>
@@ -311,7 +311,7 @@ export function Journey(p: PageProps) {
           ))}
         </div>
 
-        <div className="card" style={{ padding: "3.6mm 4mm" }}>
+        <div className="card" data-edit="components:warranty" style={{ padding: "3.6mm 4mm" }}>
           <div style={{ display: "grid", gridTemplateColumns: "56mm 1fr 12mm", gap: "3mm", marginBottom: "1mm" }}>
             <span className="label">Warranty: what is covered</span>
             <span className="label" style={{ display: "flex", justifyContent: "space-between" }}>
@@ -323,8 +323,8 @@ export function Journey(p: PageProps) {
               Years
             </span>
           </div>
-          {q.warranty.map((w) => (
-            <div key={w.label} className="wbar" style={{ gridTemplateColumns: "56mm 1fr 12mm" }}>
+          {q.warranty.map((w, i) => (
+            <div key={w.label} data-edit={`components:warranty.${i}`} className="wbar" style={{ gridTemplateColumns: "56mm 1fr 12mm" }}>
               <div>
                 <div style={{ fontWeight: 650, color: "var(--navy)" }}>{w.label}</div>
                 <div className="small">{fillTokens(w.by, t)}</div>
@@ -349,7 +349,7 @@ export function Journey(p: PageProps) {
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "62mm 1fr", gap: "4mm" }}>
-          <div className="hero-card" style={{ position: "relative", overflow: "hidden" }}>
+          <div className="hero-card" data-edit="components:service.responseHours" style={{ position: "relative", overflow: "hidden" }}>
             <SunMotif size={60} opacity={0.4} style={{ position: "absolute", right: "-22mm", top: "-22mm" }} />
             <div className="label">Our promise</div>
             <div className="num-xl gold" style={{ marginTop: "2mm", position: "relative" }}>
@@ -381,7 +381,7 @@ export function Journey(p: PageProps) {
             })}
           </div>
         </div>
-        <p className="small" style={{ margin: 0 }}>
+        <p className="small" data-edit="components:service.exclusions" style={{ margin: 0 }}>
           <Rich s={q.service.exclusions} t={t} />
         </p>
       </div>

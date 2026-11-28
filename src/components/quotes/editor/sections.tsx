@@ -105,7 +105,7 @@ export function CustomerCard({ q, b, setData }: FormProps) {
         <TextF b={b} path="client.city" label="City" />
         <TextF b={b} path="client.address" label="Address" span />
       </Grid>
-      <div className="space-y-1">
+      <div data-field="client.category" className="space-y-1">
         <Label className="text-xs">Customer type</Label>
         <div className="grid grid-cols-3 gap-1.5">
           {TYPES.map((x) => {
@@ -150,7 +150,7 @@ export function SystemCard({ q, c, b, catalogue, setData }: FormProps) {
 
   return (
     <div className="space-y-3">
-      <div className="space-y-1">
+      <div data-field="system.module.productId" className="space-y-1">
         <Label className="text-xs">Panels</Label>
         <Select
           value={q.system.module.productId ?? ""}
@@ -172,7 +172,7 @@ export function SystemCard({ q, c, b, catalogue, setData }: FormProps) {
         </Select>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1">
+        <div data-field="system.module.count" className="space-y-1">
           <Label className="text-xs">Number of panels</Label>
           <div className="flex items-center gap-1">
             <Button type="button" variant="outline" size="icon" aria-label="One panel less" onClick={() => setCount(count - 1)} disabled={count <= 1}>
@@ -200,7 +200,7 @@ export function SystemCard({ q, c, b, catalogue, setData }: FormProps) {
           <span className="ml-auto font-medium underline">Use</span>
         </button>
       ) : null}
-      <div className="space-y-1">
+      <div data-field="system.inverter.productId" className="space-y-1">
         <Label className="text-xs">Inverter</Label>
         <Select
           value={q.system.inverter.productId ?? ""}
@@ -230,7 +230,7 @@ export function SystemCard({ q, c, b, catalogue, setData }: FormProps) {
         <NumF b={b} path="system.inverter.kw" label="Inverter size" suffix="kW" />
         <SelectF b={b} path="system.inverter.phase" label="Phase" options={[{ v: "Single phase", l: "Single phase" }, { v: "Three phase", l: "Three phase" }]} />
       </Grid>
-      <div className="space-y-1">
+      <div data-field="site.clearHeightFt" className="space-y-1">
         <Label className="text-xs">Structure</Label>
         <div className="flex gap-1.5">
           {(["elevated", "low"] as const).map((k) => {
@@ -281,7 +281,7 @@ export function PriceCard({ q, c, b, template }: FormProps) {
   return (
     <div className="space-y-3">
       {template ? <PriceListEditor q={q} b={b} kwp={c.kwp} /> : null}
-      <div className="space-y-1">
+      <div data-field="pricing.items.0.amount" className="space-y-1">
         <Label className="text-xs">{template ? "Price when the list has no answer" : "Plant price"} {inclusive ? "(with GST)" : "(before GST)"}</Label>
         <div className="relative">
           <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">₹</span>
@@ -308,7 +308,7 @@ export function PriceCard({ q, c, b, template }: FormProps) {
       </div>
       <Grid>
         <NumF b={b} path="pricing.discount.amount" label="Discount (₹)" />
-        <div className="space-y-1">
+        <div data-field="pricing.subsidy.enabled" className="space-y-1">
           <Label className="text-xs">Subsidy</Label>
           <label className="flex h-8 items-center justify-between gap-2 rounded-lg border px-2.5 text-sm">
             <span className="tabular truncate">{q.pricing.subsidy.enabled ? inr(pr.subsidy) : "None"}</span>
@@ -339,7 +339,7 @@ function PriceListEditor({ q, b, kwp }: { q: QuoteData; b: Bind; kwp: number }) 
   const set = (next: PriceRow[]) => b.set("pricing.priceList", next);
   const sample = priceFor(list, kwp);
   return (
-    <div className="space-y-2 rounded-lg border border-dashed p-2.5">
+    <div data-field="pricing.priceList" className="space-y-2 rounded-lg border border-dashed p-2.5">
       <div>
         <p className="text-sm font-medium">Price list by size</p>
         <p className="text-[11px] text-muted-foreground">New quotes from this template take their price from here. Sizes in between are worked out; you can still change the price in each quote.</p>
@@ -478,7 +478,7 @@ export function MoreSections({ open, onOpen, ...p }: FormProps & { open: string;
 
 function Sec({ id, title, summary, children }: { id: SectionId; title: string; summary: string; children: React.ReactNode }) {
   return (
-    <AccordionItem value={id} className="border-b last:border-b-0">
+    <AccordionItem value={id} data-loc={id} className="border-b last:border-b-0">
       <AccordionTrigger className="px-3 py-2.5 hover:no-underline">
         <span className="min-w-0 text-left">
           <span className="block text-sm font-medium">{title}</span>
@@ -764,7 +764,7 @@ function PagesSection({ q, setData }: FormProps) {
   return (
     <div className="space-y-3">
       <DesignPicker value={q.meta.design} onChange={(id) => setData((x) => ({ ...x, meta: { ...x.meta, design: id } }))} />
-      <div>
+      <div data-field="pages">
         <Label className="text-xs">Pages: switch on or off, change the order, or give one page another design</Label>
         <ul className="mt-1.5 divide-y rounded-lg border">
           {pages.map((pg, i) => (
@@ -828,12 +828,12 @@ function PhotosSection({ q, setData }: FormProps) {
     });
   return (
     <div className="space-y-3">
-      <PhotoPicker label="Cover photo" value={q.photos.cover} onPick={(f) => pick("cover", f)} />
-      <PhotoPicker label="Structure page photo (zoom circles are drawn on the first photo only)" value={q.photos.structureHero} onPick={(f) => pick("structureHero", f)} />
+      <PhotoPicker field="photos.cover" label="Cover photo" value={q.photos.cover} onPick={(f) => pick("cover", f)} />
+      <PhotoPicker field="photos.structureHero" label="Structure page photo (zoom circles are drawn on the first photo only)" value={q.photos.structureHero} onPick={(f) => pick("structureHero", f)} />
       {[0, 1, 2].map((i) => (
-        <PhotoPicker key={i} label={`Why Genius Solar page, photo ${i + 1}`} value={q.photos.about?.[i] ?? ""} onPick={(f) => pickAbout(i, f)} />
+        <PhotoPicker key={i} field={`photos.about.${i}`} label={`Why Genius Solar page, photo ${i + 1}`} value={q.photos.about?.[i] ?? ""} onPick={(f) => pickAbout(i, f)} />
       ))}
-      <div className="space-y-2 rounded-lg border p-2">
+      <div data-field="photos.gallery" className="space-y-2 rounded-lg border p-2">
         <div className="flex items-center justify-between">
           <Label className="text-xs">Our work page (wide photos take two spaces, 9 spaces in all)</Label>
           <Button size="xs" variant="ghost" disabled={gallery.length >= 9} onClick={() => setGallery((g) => [...g, { file: "elevated-array-owner.jpg", caption: "" }])}>
@@ -841,7 +841,7 @@ function PhotosSection({ q, setData }: FormProps) {
           </Button>
         </div>
         {gallery.map((g, i) => (
-          <div key={i} className="space-y-1 rounded-md bg-muted/40 p-1.5">
+          <div key={i} data-row={i} className="space-y-1 rounded-md bg-muted/40 p-1.5">
             <div className="flex items-center gap-1.5">
               <Input value={g.caption} placeholder="Caption" className="h-7 text-xs" onChange={(e) => setGallery((list) => list.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x)))} />
               <Button size="icon-xs" variant="ghost" aria-label="Remove photo" onClick={() => setGallery((list) => list.filter((_, j) => j !== i))}>
@@ -856,9 +856,9 @@ function PhotosSection({ q, setData }: FormProps) {
   );
 }
 
-function PhotoPicker({ label, value, onPick }: { label: string; value: string; onPick: (f: string) => void }) {
+function PhotoPicker({ label, value, onPick, field }: { label: string; value: string; onPick: (f: string) => void; field?: string }) {
   return (
-    <div>
+    <div data-field={field}>
       {label ? <Label className="text-xs">{label}</Label> : null}
       <div className={cn("flex gap-1.5 overflow-x-auto pb-1", label && "mt-1")}>
         {PHOTOS.map((f) => (

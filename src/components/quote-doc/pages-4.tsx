@@ -52,7 +52,7 @@ export function Structure(p: PageProps) {
       <div className="qd-body">
 
         {showPhoto ? (
-          <div style={{ position: "relative", height: `${FIG_H}mm` }}>
+          <div data-edit="photos:photos.structureHero" style={{ position: "relative", height: `${FIG_H}mm` }}>
             <div className="photo" style={{ position: "absolute", left: 0, top: 0, width: `${photoW}mm`, height: `${FIG_H}mm` }}>
               <img src={PHOTO(hero)} alt="" />
             </div>
@@ -79,7 +79,7 @@ export function Structure(p: PageProps) {
               const cy = rowH * i + rowH / 2;
               const sp = spots?.[i];
               return (
-                <div key={it.title} style={{ position: "absolute", left: `${cx - R}mm`, top: `${cy - R}mm`, right: 0, height: `${2 * R}mm`, display: "flex", alignItems: "center", gap: "4mm" }}>
+                <div key={it.title} data-edit="specs:system.structure.type" style={{ position: "absolute", left: `${cx - R}mm`, top: `${cy - R}mm`, right: 0, height: `${2 * R}mm`, display: "flex", alignItems: "center", gap: "4mm" }}>
                   <div
                     style={{
                       position: "relative",
@@ -138,7 +138,7 @@ export function Structure(p: PageProps) {
             })}
           </div>
         ) : (
-          <div className="card">
+          <div className="card" data-edit="system:site.clearHeightFt">
             <div className="label">Side view of your structure</div>
             <Svg
               html={structureElevation({
@@ -162,18 +162,18 @@ export function Structure(p: PageProps) {
             <table className="t" style={{ fontSize: "8pt" }}>
               <tbody>
                 {[
-                  ["Columns", s.columns],
-                  ["Rafters", s.rafters],
-                  ["Purlins", s.purlins],
-                  ["Steel", s.steel],
-                  ["Finish", s.coating],
-                  ["Footing", s.foundation],
-                  ["Clear height", clear ? `${clear} ft above the roof` : null],
-                  ["Tilt", q.site.tilt ? `${q.site.tilt}°, facing ${Number(q.site.azimuth) === 180 ? "south" : `${q.site.azimuth}°`}` : null],
+                  ["Columns", s.columns, "specs:system.structure.columns"],
+                  ["Rafters", s.rafters, "specs:system.structure.rafters"],
+                  ["Purlins", s.purlins, "specs:system.structure.purlins"],
+                  ["Steel", s.steel, "specs:system.structure.steel"],
+                  ["Finish", s.coating, "specs:system.structure.type"],
+                  ["Footing", s.foundation, "specs:system.structure.foundation"],
+                  ["Clear height", clear ? `${clear} ft above the roof` : null, "system:site.clearHeightFt"],
+                  ["Tilt", q.site.tilt ? `${q.site.tilt}°, facing ${Number(q.site.azimuth) === 180 ? "south" : `${q.site.azimuth}°`}` : null, "site:site.tilt"],
                 ]
                   .filter(([, v]) => v)
-                  .map(([k, v]) => (
-                    <tr key={k}>
+                  .map(([k, v, e]) => (
+                    <tr key={k} data-edit={e ?? undefined}>
                       <td style={{ color: "var(--muted)", width: "24mm", verticalAlign: "top" }}>{k}</td>
                       <td style={{ fontWeight: 550 }}>{v}</td>
                     </tr>
@@ -196,7 +196,7 @@ export function Structure(p: PageProps) {
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: "3mm" }}>
               {items.map((it, i) => (
-                <div key={it.title} className="card" style={{ padding: "3mm" }}>
+                <div key={it.title} className="card" data-edit="specs:system.structure.type" style={{ padding: "3mm" }}>
                   <div style={{ fontWeight: 700, color: "var(--title)", fontSize: "8.6pt" }}>
                     {i + 1}. {it.title}
                   </div>
@@ -210,7 +210,7 @@ export function Structure(p: PageProps) {
         </div>
 
         {badges.length ? (
-          <div className="hero-card" style={{ display: "grid", gridTemplateColumns: `repeat(${badges.length}, 1fr)`, gap: "2mm", padding: "3.4mm 4mm" }}>
+          <div className="hero-card" data-edit="specs:system.structure.warranty" style={{ display: "grid", gridTemplateColumns: `repeat(${badges.length}, 1fr)`, gap: "2mm", padding: "3.4mm 4mm" }}>
             {badges.map((b) => {
               const Icon = b.icon;
               return (
@@ -295,14 +295,14 @@ export function Gallery(p: PageProps) {
 
         <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gridAutoRows: "minmax(0, 1fr)", gridTemplateRows: "repeat(3, minmax(0, 1fr))", gap: "3mm" }}>
           {placed.map((g) => (
-            <figure key={g.file + g.caption} className="photo" style={{ margin: 0, gridColumn: WIDE.has(g.file) ? "span 2" : undefined }}>
+            <figure key={g.file + g.caption} className="photo" data-edit={`photos:photos.gallery.${(q.photos.gallery ?? []).indexOf(g)}`} style={{ margin: 0, gridColumn: WIDE.has(g.file) ? "span 2" : undefined }}>
               <img src={PHOTO(g.file)} alt="" style={FOCUS[g.file] ? { objectPosition: FOCUS[g.file] } : undefined} />
               {g.caption ? <figcaption style={CAPTION}>{g.caption}</figcaption> : null}
             </figure>
           ))}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "22mm 1fr 47mm 1fr", gap: "3.5mm", alignItems: "stretch", height: "40mm" }}>
+        <div data-edit="settings:company" style={{ display: "grid", gridTemplateColumns: "22mm 1fr 47mm 1fr", gap: "3.5mm", alignItems: "stretch", height: "40mm" }}>
           <div className="photo">
             <img src={PHOTO("award-2025.jpg")} alt="" style={{ objectPosition: "50% 30%" }} />
           </div>
@@ -322,7 +322,7 @@ export function Gallery(p: PageProps) {
         </div>
 
         {regItems.length ? (
-          <div className="hero-card" style={{ display: "flex", alignItems: "center", gap: "4mm", padding: "3.2mm 4mm" }}>
+          <div className="hero-card" data-edit="settings:company" style={{ display: "flex", alignItems: "center", gap: "4mm", padding: "3.2mm 4mm" }}>
             <span className="label" style={{ flex: "none" }}>
               {registered?.title ?? "Registered and empanelled"}
             </span>
@@ -373,7 +373,7 @@ export function Thanks(p: PageProps) {
       <div className="qd-body">
         <div style={{ display: "grid", gridTemplateColumns: "1fr 62mm", gap: "5mm", alignItems: "stretch" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "3mm", justifyContent: "center" }}>
-            <p className="lead" style={{ margin: 0 }}>
+            <p className="lead" data-edit="wording:copy.thanks.body" style={{ margin: 0 }}>
               <Rich s={q.copy.thanks?.body} t={t} />
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: "3mm", marginTop: "1mm" }}>
@@ -391,7 +391,7 @@ export function Thanks(p: PageProps) {
           </div>
         </div>
 
-        <div className="hero-card" style={{ position: "relative", overflow: "hidden", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "4mm", padding: "4.5mm 5mm" }}>
+        <div className="hero-card" data-edit="savings:energy.years" style={{ position: "relative", overflow: "hidden", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "4mm", padding: "4.5mm 5mm" }}>
           <SunMotif size={60} opacity={0.3} style={{ position: "absolute", right: "-22mm", top: "-24mm" }} />
           <Impact icon={Leaf} v={`${num(c.co2Year, 1)} t`} s="CO₂ avoided every year" />
           <Impact icon={TreePine} v={num(c.trees)} s="trees' worth of clean air a year" />
@@ -404,7 +404,7 @@ export function Thanks(p: PageProps) {
             { n: "2", t: "Site survey", b: "Our engineer checks the roof, shade and wiring, and confirms the design with you." },
             { n: "3", t: `Switch on in ${q.meta.installDays || "3 to 4"} days`, b: "We install, test and file the net meter and subsidy papers for you." },
           ].map((x) => (
-            <div key={x.n} className="card" style={{ padding: "3.2mm 3.6mm" }}>
+            <div key={x.n} className="card" data-edit={x.n === "3" ? "meta:meta.installDays" : "process:journey"} style={{ padding: "3.2mm 3.6mm" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "2mm" }}>
                 <span style={{ flex: "none", width: "5.4mm", height: "5.4mm", borderRadius: "50%", background: "var(--accent)", color: "var(--navy)", fontWeight: 700, fontSize: "7.6pt", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {x.n}
@@ -418,7 +418,7 @@ export function Thanks(p: PageProps) {
           ))}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "6mm", alignItems: "center" }} className="card">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "6mm", alignItems: "center" }} className="card" data-edit="settings:company">
           <div style={{ display: "flex", flexDirection: "column", gap: "2.4mm", fontSize: "9pt" }}>
             <div className="label">Talk to us</div>
             {co.phones?.length ? <Line icon={Phone} v={co.phones.join("  ·  ")} /> : null}
@@ -446,7 +446,7 @@ export function Thanks(p: PageProps) {
               background: "linear-gradient(to top, rgba(12,26,53,0.85), rgba(12,26,53,0.05) 70%)",
             }}
           >
-            <span style={{ color: "#fff", fontSize: "18pt", fontWeight: 700, letterSpacing: "-0.02em" }} className="qd-tagline">
+            <span style={{ color: "#fff", fontSize: "18pt", fontWeight: 700, letterSpacing: "-0.02em" }} className="qd-tagline" data-edit="wording:copy.tagline">
               <Rich s={q.copy.tagline} t={t} />
             </span>
           </div>

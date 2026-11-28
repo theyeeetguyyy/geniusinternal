@@ -224,3 +224,20 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* Quote editor: the form field a click on the preview jumped to */
+@keyframes pick-flash {
+  0%,
+  55% {
+    box-shadow: 0 0 0 3px var(--sun);
+    background-color: color-mix(in oklch, var(--sun) 12%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+    background-color: transparent;
+  }
+}
+.pick-flash {
+  border-radius: 0.5rem;
+  animation: pick-flash 1.8s ease-out;
+}

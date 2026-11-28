@@ -50,6 +50,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { NewQuoteDialog } from "../new-quote-dialog";
 import { getPath, setPath, type Bind } from "./fields";
+import { findField, firstControl, isSection, type PickTarget } from "./pick";
 import { DocPreview } from "./preview";
 import { render3d, sceneKeyOf, signedRenderUrl, uploadRender, type StoredRenders } from "./render3d";
 import { Card, CustomerCard, DesignPicker, MoreSections, PriceCard, SECTION_PAGE, SystemCard, type FormProps, type SectionId } from "./sections";
@@ -645,18 +646,18 @@ function Essentials({ p, focus }: { p: FormProps; focus: (page: PageId) => void 
   return (
     <>
       {!p.template ? (
-        <div onFocusCapture={() => focus("cover")}>
+        <div data-loc="customer" onFocusCapture={() => focus("cover")}>
           <Card title="Customer" icon={<User className="size-3.5" />}>
             <CustomerCard {...p} />
           </Card>
         </div>
       ) : null}
-      <div onFocusCapture={() => focus("system")}>
+      <div data-loc="system" onFocusCapture={() => focus("system")}>
         <Card title="System" icon={<Sun className="size-3.5" />} right={`${p.c.kwpLabel} kWp`}>
           <SystemCard {...p} />
         </Card>
       </div>
-      <div onFocusCapture={() => focus("price")}>
+      <div data-loc="price" onFocusCapture={() => focus("price")}>
         <Card title={p.template ? "Price" : "Price"} icon={<IndianRupee className="size-3.5" />}>
           <PriceCard {...p} />
         </Card>
@@ -703,6 +704,57 @@ function Shell({
   const [open, setOpen] = useState("");
   const pagesOn = data.pages.filter((x) => x.on).length;
 
+  /* Click on the preview: open the right card or section, scroll to the field, focus it. */
+  const aside = useRef<HTMLElement>(null);
+  const [jump, setJump] = useState<{ t: PickTarget; at: number } | null>(null);
+
+  function pick(t: PickTarget) {
+    if (t.loc === "settings") {
+      const bank = t.path === "bank";
+      toast.info(bank ? "Bank details come from Settings → Bank." : "Company details come from Settings → Company.", {
+        description: "They are the same on every quote.",
+        action: { label: "Open Settings", onClick: () => window.open(`/settings?tab=${bank ? "bank" : "company"}`, "_blank") },
+      });
+      return;
+    }
+    if (t.loc === "customer" && template) {
+      toast.info("Each quote fills in its own customer. A template shows a sample customer.");
+      return;
+    }
+    setTab("edit");
+    if (isSection(t.loc)) setOpen(t.loc);
+    setJump({ t, at: Date.now() });
+  }
+
+  useEffect(() => {
+    if (!jump) return;
+    let unflash: ReturnType<typeof setTimeout> | undefined;
+    let flashed: HTMLElement | null = null;
+    // An accordion section needs a moment to open before it can be scrolled to.
+    const wait = setTimeout(
+      () => {
+        const root = aside.current;
+        if (!root) return;
+        const box = root.querySelector<HTMLElement>(`[data-loc="${jump.t.loc}"]`);
+        const el = (box && findField(box, jump.t.path)) ?? box;
+        if (!el) return;
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        el.classList.remove("pick-flash");
+        void el.offsetWidth; // restart the animation on a repeat click
+        el.classList.add("pick-flash");
+        flashed = el;
+        unflash = setTimeout(() => el.classList.remove("pick-flash"), 1900);
+        firstControl(el)?.focus({ preventScroll: true });
+      },
+      isSection(jump.t.loc) ? 320 : 60,
+    );
+    return () => {
+      clearTimeout(wait);
+      if (unflash) clearTimeout(unflash);
+      flashed?.classList.remove("pick-flash");
+    };
+  }, [jump]);
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex shrink-0 items-center gap-2 border-b bg-background px-2 py-2 sm:px-3">
@@ -733,7 +785,7 @@ function Shell({
       </div>
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[440px_1fr]">
-        <aside className={cn("min-h-0 overflow-y-auto border-r bg-muted/30", tab === "preview" && "hidden lg:block")}>
+        <aside ref={aside} className={cn("min-h-0 overflow-y-auto border-r bg-muted/30", tab === "preview" && "hidden lg:block")}>
           <div className="space-y-3 p-3 pb-10">
             {form(setPage)}
             <div>
@@ -776,7 +828,7 @@ function Shell({
             </span>
           </div>
           <div className="min-h-0 flex-1">
-            <DocPreview data={data} ctx={ctx} rules={rules} focusPage={page} />
+            <DocPreview data={data} ctx={ctx} rules={rules} focusPage={page} onPick={pick} />
           </div>
         </section>
       </div>

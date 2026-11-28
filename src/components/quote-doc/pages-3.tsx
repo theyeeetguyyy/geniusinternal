@@ -22,17 +22,17 @@ export function Accept(p: PageProps) {
       <div className="qd-body">
         <div style={{ display: "grid", gridTemplateColumns: "1fr 58mm", gap: "4mm" }}>
           <div className="hero-card" style={{ padding: "4.5mm 5mm" }}>
-            <div className="label">Order summary</div>
+            <div className="label" data-edit="price:pricing.items.0.amount">Order summary</div>
             <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr 1fr", gap: "3mm 5mm", marginTop: "2.6mm" }}>
-              <Sum k="System" v={`${c.kwpLabel} kWp on-grid`} />
-              <Sum k="Proposal" v={ctx.number} />
-              <Sum k="Price valid until" v={fmtDocDate(ctx.validUntil)} />
-              <Sum k="Total with GST" v={priced ? rupee(c.price.total) : "On request"} />
-              <Sum k="Subsidy (to your bank)" v={c.price.subsidy ? rupee(c.price.subsidy) : "Not applicable"} />
-              {priced ? <Sum k={c.price.subsidy ? "Your cost after subsidy" : "You pay"} v={lakh(c.price.net, 2)} gold /> : null}
+              <Sum e="system:system.module.count" k="System" v={`${c.kwpLabel} kWp on-grid`} />
+              <Sum e="meta:meta.status" k="Proposal" v={ctx.number} />
+              <Sum e="meta:meta.validDays" k="Price valid until" v={fmtDocDate(ctx.validUntil)} />
+              <Sum e="price:pricing.items.0.amount" k="Total with GST" v={priced ? rupee(c.price.total) : "On request"} />
+              <Sum e="price:pricing.subsidy.enabled" k="Subsidy (to your bank)" v={c.price.subsidy ? rupee(c.price.subsidy) : "Not applicable"} />
+              {priced ? <Sum e="price:pricing.items.0.amount" k={c.price.subsidy ? "Your cost after subsidy" : "You pay"} v={lakh(c.price.net, 2)} gold /> : null}
             </div>
             {booking && priced ? (
-              <div style={{ marginTop: "3.4mm", padding: "2.6mm 3.5mm", borderRadius: "2.5mm", background: "rgba(255,255,255,0.09)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div data-edit="payment:payment.milestones.0" style={{ marginTop: "3.4mm", padding: "2.6mm 3.5mm", borderRadius: "2.5mm", background: "rgba(255,255,255,0.09)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>
                   {booking.label} amount ({booking.pct}%)
                 </span>
@@ -42,7 +42,7 @@ export function Accept(p: PageProps) {
               </div>
             ) : null}
           </div>
-          <div className="card" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: "2mm" }}>
+          <div className="card" data-edit="settings:bank" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: "2mm" }}>
             <div className="label">{priced && booking ? "Scan to pay the booking amount" : "Scan to pay by UPI"}</div>
             {qr ? (
               <svg viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`} width="33mm" height="33mm" shapeRendering="crispEdges" style={{ background: "#fff", borderRadius: "2mm" }}>
@@ -58,7 +58,7 @@ export function Accept(p: PageProps) {
         </div>
 
         <div className="grid-2">
-          <div className="card">
+          <div className="card" data-edit="settings:bank">
             <div className="label" style={{ marginBottom: "2mm" }}>
               Bank transfer
             </div>
@@ -68,13 +68,13 @@ export function Accept(p: PageProps) {
             <BankRow k="IFSC" v={ctx.bank.ifsc} mono />
             {co.gstin ? <BankRow k="Our GSTIN" v={co.gstin} mono /> : null}
           </div>
-          <div className="card">
+          <div className="card" data-edit="process:documents">
             <div className="label" style={{ marginBottom: "2mm" }}>
               Documents we need from you
             </div>
             <ul className="plain" style={{ gap: "1.1mm", fontSize: "9.2pt" }}>
-              {q.documents.map((x) => (
-                <li key={x} className="check">
+              {q.documents.map((x, i) => (
+                <li key={x} className="check" data-edit={`process:documents.${i}`}>
                   <CheckIcon />
                   <span>{x}</span>
                 </li>
@@ -83,34 +83,34 @@ export function Accept(p: PageProps) {
           </div>
         </div>
 
-        <div className="card" style={{ flex: 1, padding: "3.4mm 4mm" }}>
+        <div className="card" data-edit="process:terms" style={{ flex: 1, padding: "3.4mm 4mm" }}>
           <div className="label" style={{ marginBottom: "1.6mm" }}>
             Terms
           </div>
           <ol style={{ margin: 0, paddingLeft: "4mm", columns: 2, columnGap: "8mm", fontSize: "7.6pt", lineHeight: 1.38 }} className="small">
-            {q.terms.map((x) => (
-              <li key={x} style={{ breakInside: "avoid", marginBottom: "0.7mm" }}>
+            {q.terms.map((x, i) => (
+              <li key={x} data-edit={`process:terms.${i}`} style={{ breakInside: "avoid", marginBottom: "0.7mm" }}>
                 {fillTokens(x, t)}
               </li>
             ))}
-            {q.scope.exclusions.length ? <li style={{ breakInside: "avoid" }}>Not included: {q.scope.exclusions.join("; ")}.</li> : null}
+            {q.scope.exclusions.length ? <li data-edit="process:scope.exclusions" style={{ breakInside: "avoid" }}>Not included: {q.scope.exclusions.join("; ")}.</li> : null}
           </ol>
         </div>
 
         <div className="grid-2">
-          <div className="sign" style={{ height: "15mm" }}>
+          <div className="sign" data-edit="customer:client.name" style={{ height: "15mm" }}>
             <div style={{ fontWeight: 650, color: "var(--navy)" }}>{t.client || "Customer"}</div>
             <div className="small">I accept this proposal. Signature and date</div>
           </div>
-          <div className="sign" style={{ height: "15mm" }}>
+          <div className="sign" data-edit="meta:meta.preparedBy" style={{ height: "15mm" }}>
             <div style={{ fontWeight: 650, color: "var(--navy)" }}>For {co.name}</div>
             <div className="small">{[q.meta.preparedBy, q.meta.preparedRole].filter(Boolean).join(", ")}</div>
           </div>
         </div>
 
-        <div className="hero-card" style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "5mm", alignItems: "center", padding: "3.6mm 5mm" }}>
+        <div className="hero-card" data-edit="settings:company" style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "5mm", alignItems: "center", padding: "3.6mm 5mm" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "1.3mm", fontSize: "8.4pt" }}>
-            <div className="h1" style={{ fontSize: "14pt", color: "inherit", margin: "0 0 0.4mm" }}>
+            <div className="h1" data-edit="wording:copy.tagline" style={{ fontSize: "14pt", color: "inherit", margin: "0 0 0.4mm" }}>
               <Rich s={q.copy.tagline} t={t} />
             </div>
             {co.phones?.length ? <Line icon={Phone} v={co.phones.join("  ·  ")} /> : null}
@@ -127,9 +127,9 @@ export function Accept(p: PageProps) {
   );
 }
 
-function Sum({ k, v, gold }: { k: string; v: string; gold?: boolean }) {
+function Sum({ k, v, gold, e }: { k: string; v: string; gold?: boolean; e?: string }) {
   return (
-    <div>
+    <div data-edit={e}>
       <div className="label">{k}</div>
       <div style={{ fontWeight: 650, fontSize: gold ? "13pt" : "9.6pt", lineHeight: 1.25 }} className={gold ? "gold" : undefined}>
         {v}
@@ -180,18 +180,18 @@ function Qr({ text, label, icon: Icon }: { text: string; label: string; icon: ty
 export function Site(p: PageProps) {
   const { q, c, t, ctx } = p;
   const s = q.site;
-  const rows: [string, string][] = [
-    ["Building", s.building],
-    ["Roof", s.roof],
-    ["Floors", `G+${s.floors}`],
-    ["Connection", q.client.connection],
-    ["Sanctioned load", q.client.sanctionedLoad || "To be confirmed"],
-    ["DISCOM", s.discom],
-    ["Consumer number", q.client.consumerNo || "From your bill"],
-    ["Orientation", `${Number(s.azimuth) === 180 ? "South" : `${s.azimuth}°`} facing, ${s.tilt}° tilt`],
-    ["Clear height", `${s.clearHeightFt} ft`],
-    ["Inverter", s.inverterLocation],
-    ["Shadow", s.shading],
+  const rows: [string, string, string][] = [
+    ["Building", s.building, "site.building"],
+    ["Roof", s.roof, "site.roof"],
+    ["Floors", `G+${s.floors}`, "site.floors"],
+    ["Connection", q.client.connection, "client.connection"],
+    ["Sanctioned load", q.client.sanctionedLoad || "To be confirmed", "client.connection"],
+    ["DISCOM", s.discom, "site.discom"],
+    ["Consumer number", q.client.consumerNo || "From your bill", "client.consumerNo"],
+    ["Orientation", `${Number(s.azimuth) === 180 ? "South" : `${s.azimuth}°`} facing, ${s.tilt}° tilt`, "site.tilt"],
+    ["Clear height", `${s.clearHeightFt} ft`, "site.clearHeightFt"],
+    ["Inverter", s.inverterLocation, "site.inverterLocation"],
+    ["Shadow", s.shading, "site.shading"],
   ];
   return (
     <Page id="site" design={p.design} n={p.n} total={p.total} title="Site and design" q={q} ctx={ctx} t={t} head={{ eyebrow: "Site and design", title: q.copy.site.title, lead: q.copy.site.lead }}>
@@ -199,8 +199,8 @@ export function Site(p: PageProps) {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4mm" }}>
           <table className="t">
             <tbody>
-              {rows.map(([k, v]) => (
-                <tr key={k}>
+              {rows.map(([k, v, f]) => (
+                <tr key={k} data-edit={`site:${f}`}>
                   <td className="small" style={{ width: "34mm" }}>
                     {k}
                   </td>
@@ -209,14 +209,14 @@ export function Site(p: PageProps) {
               ))}
             </tbody>
           </table>
-          <div className="card" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <div className="card" data-edit="site:site.latitude" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
             <div className="label" style={{ alignSelf: "flex-start" }}>
               Sun path at your site
             </div>
             <Svg html={sunPath({ lat: +s.latitude, azimuth: +s.azimuth, w: 76, h: 80 })} />
           </div>
         </div>
-        <div className="card" style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, minHeight: 0 }}>
+        <div className="card" data-edit="site:site.roofWidth" style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, minHeight: 0 }}>
           <div className="label" style={{ alignSelf: "flex-start" }}>
             Roof layout
           </div>
@@ -250,7 +250,7 @@ export function Drawings(p: PageProps) {
   return (
     <Page id="drawings" design={p.design} n={p.n} total={p.total} title="Drawings" q={q} ctx={ctx} t={t} head={{ eyebrow: "Engineering", title: q.copy.drawings.title, lead: q.copy.drawings.lead }}>
       <div className="qd-body">
-        <div className="card" style={{ flex: 1.3, display: "flex", flexDirection: "column" }}>
+        <div className="card" data-edit="specs:system.structure.type" style={{ flex: 1.3, display: "flex", flexDirection: "column" }}>
           <div className="label">Structure, side view</div>
           <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
             <Svg
@@ -267,7 +267,7 @@ export function Drawings(p: PageProps) {
             />
           </div>
         </div>
-        <div className="card" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+        <div className="card" data-edit="system:system.inverter.productId" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
           <div className="label">Single-line diagram</div>
           <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
             <Svg
@@ -310,7 +310,7 @@ export function Bom(p: PageProps) {
           </thead>
           <tbody>
             {q.bom.map((r, i) => (
-              <tr key={i}>
+              <tr key={i} data-edit={`components:bom.${i}`}>
                 <td className="small">{i + 1}</td>
                 <td style={{ fontWeight: 650, color: "var(--navy)" }}>{fillTokens(r.item, t)}</td>
                 <td>{fillTokens(r.spec, t)}</td>
@@ -336,7 +336,7 @@ export function Compare(p: PageProps) {
       <div className="qd-body">
         <div style={{ display: "flex", flexDirection: "column", gap: "3mm", flex: 1, maxHeight: `${rows.length * 42}mm` }}>
           {rows.map((r, i) => (
-            <div key={i} className="card" style={{ display: "grid", gridTemplateColumns: "10mm 1fr 1fr", gap: "4mm", alignItems: "center", flex: 1 }}>
+            <div key={i} className="card" data-edit="process:scope.ours" style={{ display: "grid", gridTemplateColumns: "10mm 1fr 1fr", gap: "4mm", alignItems: "center", flex: 1 }}>
               <span className="big" style={{ fontSize: "15pt", color: "var(--accent-ink)" }}>
                 {String(i + 1).padStart(2, "0")}
               </span>
