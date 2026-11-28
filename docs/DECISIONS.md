@@ -53,3 +53,10 @@ The owner found the 11-page proposal too long, not bold enough and unbalanced. �
 
 ### D17 · Templates are edited like quotes and carry a price list (2026-11-27)
 Making quotes was slow and templates could only be saved from a quote. → A template opens in the same editor as a quote (sample customer, no number) at `/quotes/templates/<id>`; its price list (kW → price with GST) fills the price of new quotes for their size, interpolating between sizes. New quotes start from a template or from a copy of an old quote. Templates keep the customer type (home / society / business) but no customer details. The quote and template editors are full-screen routes without the app top bar.
+
+### D18 · Click the proposal to edit it (2026-11-28)
+The owner wants to click anywhere on the quote preview and land on the field that changes it. → Proposal blocks carry `data-edit="<where>:<field path>"` (`<where>` = a form card `customer` / `system` / `price`, an optional section id, or `settings`); form fields carry `data-field`, list rows `data-row`, row columns `data-col`. `src/components/quotes/editor/pick.ts` maps a click to the target (falling back to a per-page default) and finds the field. The attributes are inert in the customer link and the PDF. A new block on a page needs a `data-edit`; a new form field gets `data-field` from the shared field components.
+
+### D19 · Only the newest purchase sets an item's cost price (2026-11-28)
+Purchases stay editable (D15), so an old bill can be saved again long after newer ones. → `save_stock_doc` changes `product_costs.cost_price` only when the bill is the newest purchase of that item (by bill date, then entry time); `last_purchase_price` is recomputed from the remaining bills after every save and delete; deleting the newest bill moves a cost price that came from it back to the previous bill's rate. A changed bill date posts a reversal on the old date and the stock again on the new date, so ledger dates match the bills. Stock value stays "quantity × cost price" (not an average of all bills).
+

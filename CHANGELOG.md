@@ -4,6 +4,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com), ver
 
 ## [Unreleased]
 
+### Added (session 4)
+- Quote editor: click (or tap) anything on the preview to edit it. The matching card or section opens, the form scrolls to the field, flashes it in gold and puts the cursor in it; rows (price lines, payment stages, components, steps, terms, documents, warranty bars, photos) open on the exact row. Blocks show a dashed gold outline on hover. Company and bank details point to Settings (opens the right tab). On a phone the tap switches to Edit, and going back to Preview returns to the tapped block.
+- Settings opens a tab from the link (`/settings?tab=bank`).
+
+### Fixed (session 4)
+- Purchases: editing an old bill (even just its bill number) set the items' cost price back to that bill's rate. Only the newest bill of an item now sets its cost price.
+- Purchases: "Last bought at" (it fills the rate on a new purchase) kept the rate of a bill that was later changed or deleted; it is now worked out from the bills that remain. Deleting the newest bill also puts a cost price that came from it back to the previous bill's rate.
+- Purchases and sales: changing the date left the stock ledger entries on the old date; they now move to the new date.
+- Correct stock: the godown can be chosen for opening stock and returns too (when there is more than one godown).
+- db: migration 1800 (`sync_stock_doc(uuid, boolean)`, `refresh_last_purchase()`, `doc_moment()`, new `save_stock_doc` / `delete_stock_doc` bodies) and tests for the three fixes.
+
 ### Added (session 3)
 - Inventory as purchases and sales: **Purchases** (supplier bill: items, qty, rate before GST, GST per line, totals with GST; saving fills the godown) and **Sales** (material sent to a project or customer; saving empties the godown). Both editable and deletable at any time: the database posts only the difference to the append-only ledger, and a delete posts the reversal. Copy as new, "Buy more" from an item, "Send material" from a project.
 - Items: code (SKU) numbered automatically (next number after the highest all-digit code); GST 5 / 12 / 18 % one tap, any other rate typed; cost price before GST with the cost including GST shown in the form, list, item page and stock value. No selling price or MRP fields.

@@ -189,6 +189,28 @@ begin
   raise notice 'PASS inventory: SKU %, purchase %, edit difference, sale, delete reversal', v_sku, v_num;
 end $$;
 
+-- Purchases: cost price only from the newest bill, "last bought at" follows
+-- edits and deletes, a date change moves the ledger entries.
+do $$
+declare v_item uuid; p1 uuid; p2 uuid;
+begin
+  insert into public.products (name, unit) values ('Test rail', 'nos') returning id into v_item;
+  p1 := public.save_stock_doc(null, '{"kind":"purchase","doc_date":"2026-11-01"}', jsonb_build_array(jsonb_build_object('product_id', v_item, 'qty', 10, 'rate', 15)));
+  p2 := public.save_stock_doc(null, '{"kind":"purchase","doc_date":"2026-11-20"}', jsonb_build_array(jsonb_build_object('product_id', v_item, 'qty', 10, 'rate', 17)));
+  assert (select cost_price from public.product_costs where product_id = v_item) = 17, 'newest bill sets the cost';
+  perform public.save_stock_doc(p1, '{"doc_date":"2026-11-01","bill_no":"FIX"}', jsonb_build_array(jsonb_build_object('product_id', v_item, 'qty', 10, 'rate', 15)), true);
+  assert (select cost_price from public.product_costs where product_id = v_item) = 17, 'fixing an old bill keeps the cost';
+  perform public.delete_stock_doc(p2);
+  assert (select last_purchase_price from public.product_costs where product_id = v_item) = 15, 'last bought rate after delete';
+  assert (select cost_price from public.product_costs where product_id = v_item) = 15, 'cost goes back with the deleted newest bill';
+  assert (select qty from public.product_stock where product_id = v_item) = 10, 'stock after delete';
+  perform public.save_stock_doc(p1, '{"doc_date":"2026-10-15"}', jsonb_build_array(jsonb_build_object('product_id', v_item, 'qty', 10, 'rate', 15)));
+  assert (select sum(qty) from public.stock_movements where doc_id = p1 and (occurred_at at time zone 'Asia/Kolkata')::date = '2026-10-15') = 10, 'stock posted on the new date';
+  assert (select sum(qty) from public.stock_movements where doc_id = p1 and (occurred_at at time zone 'Asia/Kolkata')::date = '2026-11-01') = 0, 'old date nets to zero';
+  assert (select qty from public.product_stock where product_id = v_item) = 10, 'date change keeps stock';
+  raise notice 'PASS purchases: newest bill sets cost, last bought rate, date change';
+end $$;
+
 -- Supervisor (owner, no calls) adds a lead: it stays unassigned, then gets allotted to a caller.
 do $$
 declare v_id uuid; v_to uuid; n int;

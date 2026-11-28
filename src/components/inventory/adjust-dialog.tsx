@@ -132,24 +132,26 @@ export function AdjustDialog({ product, onClose }: { product?: Product | null; o
                 </SelectContent>
               </Select>
             </div>
-          ) : (warehouses.data?.length ?? 0) > 1 ? (
-            <div className="space-y-1">
-              <Label className="text-xs">Godown</Label>
-              <Select value={wh} onValueChange={setWarehouseId}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {warehouses.data?.map((w) => (
-                    <SelectItem key={w.id} value={w.id}>
-                      {w.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           ) : null}
         </div>
+        {/* Every kind of entry needs the right godown when there is more than one. */}
+        {(warehouses.data?.length ?? 0) > 1 ? (
+          <div className="space-y-1">
+            <Label className="text-xs">Godown</Label>
+            <Select value={wh} onValueChange={setWarehouseId}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {warehouses.data?.map((w) => (
+                  <SelectItem key={w.id} value={w.id}>
+                    {w.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
         <div className="space-y-1">
           <Label className="text-xs">Note {kind === "adjustment" ? "(needed)" : "(optional)"}</Label>
           <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === "adjustment" ? "Why the count changed" : "Anything to remember"} />

@@ -636,6 +636,9 @@ function Form({
                 <Switch checked={updateCosts} onCheckedChange={setUpdateCosts} /> Use these rates as the items&apos; cost price
               </label>
             ) : null}
+            {isPurchase && canEdit ? (
+              <p className="max-w-sm">Only the newest bill of an item changes its cost price, so fixing an old bill never brings back an old rate.</p>
+            ) : null}
             {existing ? (
               <p className="flex flex-wrap items-center gap-1">
                 Entered by <OwnerChip userId={existing.created_by} /> on {dateTime(existing.created_at)}
