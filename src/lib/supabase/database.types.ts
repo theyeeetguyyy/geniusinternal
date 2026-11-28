@@ -2190,6 +2190,7 @@ export type Database = {
       default_lead_stage: { Args: never; Returns: string }
       delete_stock_doc: { Args: { p_id: string }; Returns: undefined }
       distribute_leads: { Args: { p_lead_ids?: string[] }; Returns: number }
+      doc_moment: { Args: { d: string }; Returns: string }
       has_perm: { Args: { perm: string }; Returns: boolean }
       is_active: { Args: never; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
@@ -2244,6 +2245,10 @@ export type Database = {
         Args: { p_ip_hash?: string; p_token: string; p_user_agent?: string }
         Returns: string
       }
+      refresh_last_purchase: {
+        Args: { p_products: string[] }
+        Returns: undefined
+      }
       save_stock_doc: {
         Args: {
           p_doc: Json
@@ -2258,7 +2263,10 @@ export type Database = {
         Args: { p_note?: string; p_quote_id: string; p_totals?: Json }
         Returns: number
       }
-      sync_stock_doc: { Args: { p_id: string }; Returns: undefined }
+      sync_stock_doc: {
+        Args: { p_fresh?: boolean; p_id: string }
+        Returns: undefined
+      }
       team_performance: {
         Args: { p_from: string; p_to: string }
         Returns: {
