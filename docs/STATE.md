@@ -1,6 +1,6 @@
 # Current state
 
-_Last updated: 2026-11-28 (session 4)._
+_Last updated: 2026-12-07 (session 5)._
 
 ## Live
 - App: **https://geniusinternal.vercel.app** (Vercel project `geniusinternal`, auto-deploys from GitHub `main`).
@@ -14,6 +14,9 @@ _Last updated: 2026-11-28 (session 4)._
 - Proposal: all three designs, all 14 pages, and the "price missing" and "low structure" cases render with no page overflow on screen and in a headless-Chrome PDF (`/print/sample?design=…&all=1&price=0&structure=low`).
 - **Not yet clicked through signed in** (session 3 could not create a test login on production): the new inventory screens (items, purchases, sales, stock ledger, correct stock), the quote editor, templates and the new-quote form. They pass typecheck, lint and build; check them once on a laptop and a phone (see Next steps).
 
+## What changed in session 5 (2026-12-07)
+- **Plant size from the panel's watt**: kWp = number of panels × watt per panel. Panel items in Inventory had no watt saved, so quotes fell back to 600 W (e.g. 8 × "ADANI PANAL 625 DCR" showed 4.80 kWp, not 5.00). The watt now comes from the item's spec, else from its name/model; it is editable next to the panel count in the editor and new-quote form. Items show "Watt per panel" / "Inverter size" up front. Unit tests in `src/lib/quote/product-specs.test.ts`.
+
 ## What changed in session 4
 - **Click to edit the quote**: click or tap any block on the preview; the editor opens that card or section, scrolls to the field, flashes it and puts the cursor in it (D18). Click-tested on laptop and phone sizes with a temporary page (removed): 13 kinds of block land on the right field and row.
 - **Inventory review and fixes** (D19, migration 1800): only the newest bill sets an item's cost price; "last bought at" follows edits and deletes; a bill's date change moves its ledger entries; Correct stock can pick the godown for every kind of entry. Stock quantities were already right; these fix rates and dates.
@@ -25,6 +28,8 @@ _Last updated: 2026-11-28 (session 4)._
 - **Proposal design**: bold title band on every page, 8 pages by default, balanced layouts, nothing printed that does not apply (D16).
 
 ## Known issues / notes
+- Quotes `GSS/26/1026` and `GSS/26/1027` were saved with 600 W for "ADANI PANAL 625 DCR" (4.80 kWp instead of 5.00). They were not changed: open each, type 625 in "Watt per panel", save (and resend if already shared).
+- Items "ADANI 630 DCR PANELS" and "PREMIER 610 WATT DCR" have no category, so the quote panel picker does not list them: set their category to Solar panels. "ADANI SOLAR PANELS 620 DCR" has 600 W saved in its specs while its name says 620: fix the watt in the item if 620 is right. "WAREE PANEL" has no watt anywhere.
 - Vercel Hobby is non-commercial by Vercel's terms: move to Pro when the team depends on it.
 - Secret key and DB password were shared in chat during setup: rotate both (RUNBOOK → Keys).
 - Item 2 ("end clamp") has GST 0 % and no cost price; item "Waree panel" (code 1) is switched off. Fix in Inventory → Items if they are wrong.

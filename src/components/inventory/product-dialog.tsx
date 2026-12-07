@@ -17,6 +17,7 @@ import { useAccess } from "@/lib/access";
 import { inrExact } from "@/lib/format";
 import { GST_PRESETS, useCategories, useCosts, withGst } from "@/lib/queries/inventory";
 import type { Product } from "@/lib/queries/products";
+import { kwFromText, wattFromText } from "@/lib/quote/product-specs";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,12 @@ const SPEC_FIELDS: Record<string, { key: string; label: string; num?: boolean }[
     { key: "protection", label: "Protection" },
     { key: "monitoring", label: "Monitoring" },
   ],
+};
+
+/** The one spec that sets the quote's size, shown up front and read from the name when left empty. */
+const SIZE_SPEC: Record<string, { key: string; label: string; unit: string; fromText: (...t: string[]) => number | null }> = {
+  panel: { key: "watt", label: "Watt per panel", unit: "Wp", fromText: wattFromText },
+  inverter: { key: "kw", label: "Inverter size", unit: "kW", fromText: kwFromText },
 };
 
 export const UNITS = ["nos", "m", "set", "kg", "kwp", "lot", "job", "pair", "roll", "box"];
@@ -128,8 +135,10 @@ export function ProductDialog({
   const [busy, setBusy] = useState(false);
 
   const kind = categories.data?.find((c) => c.id === f.category_id)?.kind ?? "";
-  const known = SPEC_FIELDS[kind] ?? [];
-  const extra = Object.keys(specs).filter((k) => !known.some((x) => x.key === k));
+  const sizeSpec = SIZE_SPEC[kind] ?? null;
+  const sizeFromName = sizeSpec ? sizeSpec.fromText(f.name, f.model) : null;
+  const known = (SPEC_FIELDS[kind] ?? []).filter((x) => x.key !== sizeSpec?.key);
+  const extra = Object.keys(specs).filter((k) => k !== sizeSpec?.key && !known.some((x) => x.key === k));
   const costValue = cost ?? (product ? String(costs.data?.get(product.id)?.cost_price ?? "") : "");
   const costNum = Number(costValue || 0);
   const gstNum = Number(gst || 0);
@@ -142,9 +151,11 @@ export function ProductDialog({
     const specOut: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(specs)) {
       if (v === "") continue;
-      const isNum = known.find((x) => x.key === k)?.num;
+      const isNum = k === sizeSpec?.key || known.find((x) => x.key === k)?.num;
       specOut[k] = isNum ? Number(v) : v;
     }
+    // Watt / kW left empty: keep the one in the name ("ADANI 630 DCR"), so quotes size the plant right.
+    if (sizeSpec && !(Number(specOut[sizeSpec.key]) > 0) && sizeFromName) specOut[sizeSpec.key] = sizeFromName;
     const row = {
       name: f.name.trim(),
       sku: f.sku.trim().toUpperCase(), // empty = next number (set by the database)
@@ -243,6 +254,33 @@ export function ProductDialog({
             </Select>
           </div>
         </div>
+
+        {sizeSpec ? (
+          <div className="grid grid-cols-2 items-end gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs">{sizeSpec.label}</Label>
+              <div className="relative">
+                <Input
+                  inputMode="decimal"
+                  value={specs[sizeSpec.key] ?? ""}
+                  onChange={(e) => setSpecs((x) => ({ ...x, [sizeSpec.key]: decimal(e.target.value) }))}
+                  placeholder={sizeFromName ? String(sizeFromName) : ""}
+                  className="tabular pr-10"
+                />
+                <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-muted-foreground">{sizeSpec.unit}</span>
+              </div>
+            </div>
+            <p className="pb-2 text-[11px] text-muted-foreground">
+              {specs[sizeSpec.key]
+                ? sizeFromName && Number(specs[sizeSpec.key]) !== sizeFromName
+                  ? `The name says ${sizeFromName} ${sizeSpec.unit}. Quotes use ${specs[sizeSpec.key]} ${sizeSpec.unit}.`
+                  : "Quotes use this to work out the plant size."
+                : sizeFromName
+                  ? `Empty: ${sizeFromName} ${sizeSpec.unit} from the name is used.`
+                  : "Quotes use this to work out the plant size."}
+            </p>
+          </div>
+        ) : null}
 
         <div className="space-y-3 rounded-xl border bg-muted/30 p-3">
           <div className={cn("grid gap-3", canCost ? "sm:grid-cols-[1fr_1.3fr]" : "")}>

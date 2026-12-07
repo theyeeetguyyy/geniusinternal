@@ -14,7 +14,7 @@ import { inr } from "@/lib/format";
 import type { Calc } from "@/lib/quote/compute";
 import { PAGE_LABELS, type PageId, type PriceRow, type QuoteData } from "@/lib/quote/defaults";
 import { priceFor } from "@/lib/quote/price-list";
-import { byKind, inverterFromProduct, moduleFromProduct, type Product } from "@/lib/queries/products";
+import { byKind, inverterFromProduct, moduleFromProduct, panelWatt, type Product } from "@/lib/queries/products";
 import { cn } from "@/lib/utils";
 import { AreaF, Grid, LinesF, NumF, RowsF, SelectF, TextF, ToggleF, type Bind } from "./fields";
 
@@ -140,6 +140,9 @@ export function SystemCard({ q, c, b, catalogue, setData }: FormProps) {
   const inverters = byKind(catalogue, "inverter");
   const count = Number(q.system.module.count) || 0;
   const setCount = (n: number) => b.set("system.module.count", Math.max(1, Math.round(n)));
+  const watt = Number(q.system.module.watt) || 0;
+  const picked = panels.find((x) => x.id === q.system.module.productId);
+  const wattUnknown = Boolean(picked && !panelWatt(picked));
   const bill = Number(q.client.monthlyBill) || 0;
   const billKw = bill > 150 ? (bill - 150) / 8 / UNITS_PER_KW_MONTH : 0;
   const suggested = billKw ? Math.max(1, Math.ceil((billKw * 1000) / (Number(q.system.module.watt) || 600))) : 0;
@@ -189,11 +192,30 @@ export function SystemCard({ q, c, b, catalogue, setData }: FormProps) {
             </Button>
           </div>
         </div>
+        <div data-field="system.module.watt" className="space-y-1">
+          <Label className="text-xs">Watt per panel</Label>
+          <div className="relative w-24">
+            <Input
+              inputMode="numeric"
+              value={watt || ""}
+              onChange={(e) => b.set("system.module.watt", Number(e.target.value.replace(/\D/g, "").slice(0, 4)) || 0)}
+              className="tabular h-8 pr-9 text-base font-semibold"
+            />
+            <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs text-muted-foreground">Wp</span>
+          </div>
+        </div>
         <div className="pb-1">
           <p className="tabular text-lg leading-none font-semibold">{c.kwpLabel} kWp</p>
-          <p className="text-[11px] text-muted-foreground">about {Math.round(c.annual).toLocaleString("en-IN")} units a year</p>
+          <p className="tabular text-[11px] text-muted-foreground">
+            {count} × {watt} W · about {Math.round(c.annual).toLocaleString("en-IN")} units a year
+          </p>
         </div>
       </div>
+      {wattUnknown ? (
+        <p className="flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="size-3 shrink-0" /> {picked!.name} does not say its watt. Check the watt per panel.
+        </p>
+      ) : null}
       {suggested && suggested !== count ? (
         <button type="button" onClick={() => setCount(suggested)} className="flex w-full items-center gap-2 rounded-lg bg-sky-soft px-2.5 py-1.5 text-left text-xs">
           <Sparkles className="size-3.5 shrink-0" /> Bill of {inr(bill)} a month suits about {suggested} panels ({((suggested * Number(q.system.module.watt)) / 1000).toFixed(2)} kWp).

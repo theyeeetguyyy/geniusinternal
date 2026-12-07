@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { kwFromText, specNumber, wattFromText } from "@/lib/quote/product-specs";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Tables } from "@/lib/supabase/database.types";
 
@@ -41,14 +42,25 @@ export const byKind = (list: Product[] | undefined, kind: string) => (list ?? []
 type Specs = Record<string, unknown>;
 const num = (v: unknown, d: number) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
 
-/** Panel product -> fields of quote.system.module. */
+/** Watt of one panel: the item's "Watt" spec, else read from its name or model ("ADANI 630 DCR"). Null when unknown. */
+export function panelWatt(p: Product): number | null {
+  return specNumber(((p.specs ?? {}) as Specs).watt) ?? wattFromText(p.name, p.model);
+}
+
+/** Inverter size: the item's "Size kW" spec, else read from its name or model ("HAVELLS INVERTER 3.3 KW"). Null when unknown. */
+export function inverterKw(p: Product): number | null {
+  return specNumber(((p.specs ?? {}) as Specs).kw) ?? kwFromText(p.name, p.model);
+}
+
+/** Panel product -> fields of quote.system.module. Watt is left out when the item does not say it, so the quote keeps its own. */
 export function moduleFromProduct(p: Product) {
   const s = (p.specs ?? {}) as Specs;
+  const watt = panelWatt(p);
   return {
     productId: p.id,
     brand: p.brand ?? "",
     model: p.model ?? p.name,
-    watt: num(s.watt, 600),
+    ...(watt ? { watt } : {}),
     technology: String(s.technology ?? ""),
     cells: String(s.cells ?? ""),
     efficiency: num(s.efficiency, 21),
@@ -66,14 +78,15 @@ export function moduleFromProduct(p: Product) {
   };
 }
 
-/** Inverter product -> fields of quote.system.inverter. */
+/** Inverter product -> fields of quote.system.inverter. Size is left out when the item does not say it. */
 export function inverterFromProduct(p: Product) {
   const s = (p.specs ?? {}) as Specs;
+  const kw = inverterKw(p);
   return {
     productId: p.id,
     brand: p.brand ?? "",
     model: p.model ?? p.name,
-    kw: num(s.kw, 3),
+    ...(kw ? { kw } : {}),
     phase: String(s.phase ?? "Single phase"),
     mppt: num(s.mppt, 2),
     maxEfficiency: num(s.maxEfficiency, 97.5),

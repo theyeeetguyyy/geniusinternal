@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, Copy, FilePlus2, LayoutTemplate, Minus, Plus, Search, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, Copy, FilePlus2, LayoutTemplate, Minus, Plus, Search, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -17,7 +17,7 @@ import { useAccess } from "@/lib/access";
 import { inr, inrShort, phoneDisplay } from "@/lib/format";
 import { resolveQuote, type QuoteData } from "@/lib/quote/defaults";
 import { priceFor } from "@/lib/quote/price-list";
-import { byKind, inverterFromProduct, moduleFromProduct, useCatalogue } from "@/lib/queries/products";
+import { byKind, inverterFromProduct, moduleFromProduct, panelWatt, useCatalogue } from "@/lib/queries/products";
 import { useCreateQuote, useDocSettings, useQuotes, useTemplates } from "@/lib/queries/quotes";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -86,6 +86,7 @@ function Form({ leadId, presetTemplate, onDone }: { leadId: string | null; prese
   const [bill, setBill] = useState<string | null>(null);
   const [panelId, setPanelId] = useState<string>("");
   const [count, setCount] = useState<number | null>(null);
+  const [wattTyped, setWattTyped] = useState<string | null>(null);
   const [inverterId, setInverterId] = useState<string>("");
   const [price, setPrice] = useState<string | null>(null);
 
@@ -103,7 +104,10 @@ function Form({ leadId, presetTemplate, onDone }: { leadId: string | null; prese
   const vAddress = address ?? [L?.address, L?.area, L?.city].filter(Boolean).join(", ");
   const vBill = bill ?? (L?.monthly_bill ? String(L.monthly_bill) : "");
   const panel = panels.find((p) => p.id === (panelId || base.system.module.productId)) ?? null;
-  const watt = panel ? Number((panel.specs as Record<string, unknown> | undefined)?.watt ?? base.system.module.watt) : Number(base.system.module.watt) || 600;
+  // Watt of one panel: typed here, else the picked item's (its spec or the number in its name), else the starting point's.
+  const itemWatt = panel ? panelWatt(panel) : null;
+  const autoWatt = itemWatt ?? (Number(base.system.module.watt) || 600);
+  const watt = Number(wattTyped) > 0 ? Number(wattTyped) : autoWatt;
 
   // Size: typed, else from the lead's kW, else from the bill (₹8 a unit after ₹150 fixed), else the starting point's.
   const billKw = Number(vBill) > 150 ? (Number(vBill) - 150) / 8 / UNITS_PER_KW_MONTH : 0;
@@ -155,7 +159,7 @@ function Form({ leadId, presetTemplate, onDone }: { leadId: string | null; prese
       // A copied quote keeps its roof setup but not the old customer's map location.
       site: { latitude: resolveQuote({}, {}).site.latitude, longitude: resolveQuote({}, {}).site.longitude, ...(L?.floors ? { floors: L.floors } : {}) },
       system: {
-        module: { ...(panel ? moduleFromProduct(panel) : {}), count: vCount },
+        module: { ...(panel ? moduleFromProduct(panel) : {}), count: vCount, watt },
         ...(inv ? { inverter: inverterFromProduct(inv) } : {}),
       },
       pricing: {
@@ -209,6 +213,7 @@ function Form({ leadId, presetTemplate, onDone }: { leadId: string | null; prese
                     onClick={() => {
                       setTemplateId(t.id);
                       setPrice(null);
+                      setWattTyped(null);
                     }}
                     className={cn("flex w-full items-start gap-2 px-3 py-2 text-left transition-colors", active ? "bg-primary/5" : "hover:bg-muted/60")}
                   >
@@ -241,6 +246,7 @@ function Form({ leadId, presetTemplate, onDone }: { leadId: string | null; prese
                       setCopyId(r.id);
                       setPrice(null);
                       setCount(null);
+                      setWattTyped(null);
                     }}
                     className={cn("flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors", copyId === r.id ? "bg-primary/5" : "hover:bg-muted/60")}
                   >
@@ -269,10 +275,16 @@ function Form({ leadId, presetTemplate, onDone }: { leadId: string | null; prese
       </div>
 
       <div className="space-y-3 rounded-xl border bg-muted/30 p-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2 space-y-1.5">
             <Label>Panels</Label>
-            <Select value={panel?.id ?? ""} onValueChange={(v) => setPanelId(v)}>
+            <Select
+              value={panel?.id ?? ""}
+              onValueChange={(v) => {
+                setPanelId(v);
+                setWattTyped(null);
+              }}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder={`${base.system.module.brand} ${base.system.module.watt} Wp (from the ${from === "copy" ? "old quote" : "template"})`} />
               </SelectTrigger>
@@ -296,12 +308,31 @@ function Form({ leadId, presetTemplate, onDone }: { leadId: string | null; prese
                 <Plus />
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              = <b className="text-foreground">{kwp.toFixed(2)} kWp</b>
-              {suggested && count === null ? " (from the bill)" : suggested && count !== suggested ? ` · bill suggests ${suggested}` : ""}
-            </p>
           </div>
           <div className="space-y-1.5">
+            <Label>Watt per panel</Label>
+            <div className="relative">
+              <Input
+                inputMode="numeric"
+                value={wattTyped ?? String(autoWatt)}
+                onChange={(e) => setWattTyped(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                className="tabular pr-10 font-semibold"
+              />
+              <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-muted-foreground">Wp</span>
+            </div>
+          </div>
+          <div className="col-span-2 space-y-1">
+            <p className="tabular text-xs text-muted-foreground">
+              {vCount} × {watt} W = <b className="text-sm text-foreground">{kwp.toFixed(2)} kWp</b>
+              {suggested && count === null ? " (from the bill)" : suggested && count !== suggested ? ` · bill suggests ${suggested}` : ""}
+            </p>
+            {panel && !itemWatt && wattTyped === null ? (
+              <p className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+                <AlertTriangle className="size-3 shrink-0" /> {panel.name} does not say its watt. Check the watt above.
+              </p>
+            ) : null}
+          </div>
+          <div className="col-span-2 space-y-1.5">
             <Label>Inverter</Label>
             <Select value={inverterId} onValueChange={setInverterId}>
               <SelectTrigger className="w-full">
@@ -316,7 +347,7 @@ function Form({ leadId, presetTemplate, onDone }: { leadId: string | null; prese
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5 sm:col-span-2">
+          <div className="col-span-2 space-y-1.5">
             <Label>Price with GST (₹)</Label>
             <Input inputMode="numeric" value={vPrice} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))} placeholder="e.g. 385000" className="tabular text-base font-semibold" />
             <p className="flex items-center gap-1 text-xs text-muted-foreground">

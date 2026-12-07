@@ -4,6 +4,11 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com), ver
 
 ## [Unreleased]
 
+### Fixed (session 5)
+- Quotes: plant size (kWp) used 600 W per panel when the picked panel item had no "Watt" spec, even when its name said 630 W. Size is now panels × watt per panel, where the watt comes from the item's spec, else the number in its name or model ("ADANI 630 DCR"). Same for inverter kW ("HAVELLS INVERTER 3.3 KW").
+- Quote editor and new-quote form: "Watt per panel" sits next to "Number of panels" and can be typed; the line under it shows "8 × 630 W = 5.04 kWp". A warning shows when the picked item does not say its watt.
+- Items: panels show "Watt per panel" and inverters "Inverter size" up front (not under More details). Left empty, the number in the name is saved; a mismatch with the name is pointed out.
+
 ### Added (session 4)
 - Quote editor: click (or tap) anything on the preview to edit it. The matching card or section opens, the form scrolls to the field, flashes it in gold and puts the cursor in it; rows (price lines, payment stages, components, steps, terms, documents, warranty bars, photos) open on the exact row. Blocks show a dashed gold outline on hover. Company and bank details point to Settings (opens the right tab). On a phone the tap switches to Edit, and going back to Preview returns to the tapped block.
 - Settings opens a tab from the link (`/settings?tab=bank`).
