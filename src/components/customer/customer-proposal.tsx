@@ -19,6 +19,7 @@ export function CustomerProposal({ data, ctx, rules, token }: { data: QuoteData;
   const t = useMemo(() => makeTokens(q, c), [q, c]);
   const fill = (s: string) => plainText(fillTokens(s, t));
   const booking = (c.milestones as { label: string; pct: number; amount: number }[])[0];
+  const fin = c.finance as { downPct: number; down: number; loan: number; charges: number; emis: { years: number; months: number; rate: number; emi: number }[] };
   const phone = ctx.company.phones?.[0]?.replace(/\s/g, "") ?? "";
   const wa = ctx.company.whatsapp ?? "";
   const upi = upiLink(ctx.bank.upiId, ctx.bank.holder ?? ctx.company.name, booking?.amount, `Booking ${ctx.number}`);
@@ -213,7 +214,7 @@ export function CustomerProposal({ data, ctx, rules, token }: { data: QuoteData;
         </Section>
 
         {/* Payment */}
-        <Section eyebrow="Payment" title="Pay in stages, linked to work">
+        <Section eyebrow="Payment" title={q.finance.enabled ? "Pay in stages, or in EMIs" : "Pay in stages, linked to work"}>
           <ul className="space-y-2">
             {(c.milestones as { label: string; detail?: string; pct: number; amount: number }[]).map((m, i) => (
               <li key={i} className="flex items-center justify-between rounded-2xl border px-4 py-3">
@@ -227,11 +228,33 @@ export function CustomerProposal({ data, ctx, rules, token }: { data: QuoteData;
               </li>
             ))}
           </ul>
-          {q.finance.enabled ? (
-            <p className="mt-3 rounded-2xl bg-[#f3f5f9] p-3 text-xs text-[#33405c]">
-              Bank loan available: about {rupee((c.finance as { emis: { emi: number; months: number }[] }).emis.at(-1)?.emi ?? 0)} a month over{" "}
-              {((c.finance as { emis: { months: number }[] }).emis.at(-1)?.months ?? 84) / 12} years. {q.finance.note}
-            </p>
+          {q.finance.enabled && fin.emis.length && c.price.total > 0 ? (
+            <div className="mt-4">
+              <p className="text-sm font-semibold">Or pay {fin.downPct}% now and the rest in EMIs</p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {fin.emis.map((e) => (
+                  <div key={e.years} className="rounded-2xl border px-2.5 py-2.5 text-center">
+                    <p className="text-[11px] text-[#667089]">
+                      {e.years} years · {e.months} EMIs
+                    </p>
+                    <p className="mt-0.5 text-base font-semibold text-[#0c1a35]">{rupee(e.emi)}</p>
+                    <p className="text-[10.5px] text-[#667089]">a month · {e.rate}% flat</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 rounded-2xl bg-[#f3f5f9] p-3 text-xs text-[#33405c]">
+                <p>
+                  Pay <b>{rupee(fin.down)}</b> now. Loan of <b>{rupee(fin.loan)}</b>
+                  {fin.charges ? `, with one-time loan charges of about ${rupee(fin.charges)}` : ""}.
+                </p>
+                {q.finance.documents.length ? (
+                  <p className="mt-1.5">
+                    <b>Documents:</b> {q.finance.documents.join(", ")}.
+                  </p>
+                ) : null}
+                {q.finance.note ? <p className="mt-1.5 opacity-80">{q.finance.note}</p> : null}
+              </div>
+            </div>
           ) : null}
           {booking && upi ? <PayBox upi={upi} amount={booking.amount} label={booking.label} upiId={ctx.bank.upiId ?? ""} /> : null}
           <dl className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border p-4 text-xs">

@@ -55,7 +55,12 @@ export function DocPreview({ data, ctx, rules, focusPage, onPick }: { data: Quot
       const bad: string[] = [];
       pages.forEach((pg) => {
         const body = pg.querySelector<HTMLElement>(".qd-body");
-        const over = Boolean(body && body.scrollHeight > body.clientHeight + 2);
+        // A flex row that shrinks can push its own content out without the page body
+        // overflowing (the price table's total row under the EMI block): check that too.
+        const total = pg.querySelector<HTMLElement>("tr.total");
+        const box = total?.closest<HTMLElement>(".qd-body > div");
+        const squeezed = Boolean(total && box && total.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom + 2);
+        const over = Boolean(body && body.scrollHeight > body.clientHeight + 2) || squeezed;
         pg.classList.toggle("overflow", over);
         if (over) bad.push(pg.dataset.page ?? "");
       });

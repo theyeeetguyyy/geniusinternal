@@ -15,7 +15,8 @@ export function Price(p: PageProps) {
   const pr = c.price;
   const priced = pr.total > 0;
   const items = pr.items as { label: string; detail?: string; amount: number }[];
-  const fin = c.finance as { down: number; loan: number; emis: { months: number; emi: number; fee: number }[] };
+  const fin = c.finance as { downPct: number; down: number; loan: number; charges: number; emis: { years: number; months: number; rate: number; emi: number }[] };
+  const emiOn = Boolean(q.finance.enabled) && priced && fin.emis.length > 0;
   const milestones = c.milestones as Milestone[];
 
   return (
@@ -104,7 +105,8 @@ export function Price(p: PageProps) {
         {milestones.length ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "2.5mm" }}>
             <div className="h2" data-edit="payment:payment.milestones" style={{ margin: 0 }}>
-              Pay in {milestones.length} stage{milestones.length === 1 ? "" : "s"}, linked to work done
+              {emiOn ? "Cash payment: " : "Pay in "}
+              {milestones.length} stage{milestones.length === 1 ? "" : "s"}, linked to work done
             </div>
             <div className="steps" style={{ gridTemplateColumns: `repeat(${milestones.length}, 1fr)` }}>
               {milestones.map((m, i) => (
@@ -127,26 +129,46 @@ export function Price(p: PageProps) {
           </div>
         ) : null}
 
-        {q.finance.enabled && priced ? (
-          <div data-edit="payment:finance.enabled" style={{ display: "grid", gridTemplateColumns: `repeat(${fin.emis.length}, 1fr) 56mm`, gap: "3mm" }}>
-            {fin.emis.map((e) => (
-              <div key={e.months} className="card" style={{ padding: "3.4mm" }}>
-                <div className="label">EMI for {e.months / 12} years</div>
-                <div className="big" style={{ fontSize: "16pt", color: "var(--navy)", marginTop: "1mm" }}>
-                  {rupee(e.emi)}
-                  <span style={{ fontSize: "8pt", fontWeight: 500, color: "var(--muted)" }}> /month</span>
+        {emiOn ? (
+          <div data-edit="payment:finance.enabled" style={{ display: "flex", flexDirection: "column", gap: "1.8mm" }}>
+            <div style={{ display: "grid", gridTemplateColumns: `58mm repeat(${fin.emis.length}, 1fr)`, gap: "3mm" }}>
+              <div className="card" style={{ padding: "3mm 3.4mm", background: "var(--gold-soft)", display: "flex", flexDirection: "column", gap: "1mm" }}>
+                <div className="label" style={{ color: "var(--gold-ink)" }}>
+                  Or pay in EMIs
                 </div>
-                <div className="small">{e.emi <= c.monthlySavings ? "Less than your monthly saving" : `${rupee(e.emi - c.monthlySavings)} more than the saving`}</div>
+                <div style={{ fontWeight: 700, color: "var(--navy)", fontSize: "10pt", lineHeight: 1.25 }}>
+                  {fin.downPct}% now: {rupee(fin.down)}
+                </div>
+                <div className="small" style={{ color: "var(--ink-2)" }}>
+                  Loan {rupee(fin.loan)}
+                  {fin.charges ? <>, one-time charges about {rupee(fin.charges)}</> : null}
+                </div>
               </div>
-            ))}
-            <div className="card" style={{ padding: "3.4mm", background: "var(--gold-soft)" }}>
-              <div className="label" style={{ color: "var(--gold-ink)" }}>
-                Easy bank loan
-              </div>
-              <div className="small" style={{ color: "var(--ink-2)", marginTop: "1mm" }}>
-                {rupee(fin.down)} down, rest at about {q.finance.rate}% a year. {q.finance.note}
-              </div>
+              {fin.emis.map((e) => (
+                <div key={e.years} className="card" data-edit="payment:finance.plans" style={{ padding: "3mm 3.4mm", display: "flex", flexDirection: "column", gap: "0.6mm" }}>
+                  <div className="label">
+                    {e.years} years · {e.months} EMIs
+                  </div>
+                  <div className="big" style={{ fontSize: "15pt", color: "var(--navy)", whiteSpace: "nowrap" }}>
+                    {rupee(e.emi)}
+                    <span style={{ fontSize: "7.6pt", fontWeight: 500, color: "var(--muted)" }}> /month</span>
+                  </div>
+                  <div className="small">
+                    {num(e.rate, 2)}% flat a year{e.emi <= c.monthlySavings ? <span style={{ color: "var(--leaf)", fontWeight: 600 }}> · below your saving</span> : null}
+                  </div>
+                </div>
+              ))}
             </div>
+            {q.finance.documents.length || q.finance.note ? (
+              <div className="small" data-edit="payment:finance.documents" style={{ fontSize: "7.4pt", lineHeight: 1.4 }}>
+                {q.finance.documents.length ? (
+                  <>
+                    <b>Documents for the loan:</b> {q.finance.documents.join(", ")}.{" "}
+                  </>
+                ) : null}
+                {q.finance.note}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

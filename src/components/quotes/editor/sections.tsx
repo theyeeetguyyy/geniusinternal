@@ -352,6 +352,39 @@ export function PriceCard({ q, c, b, template }: FormProps) {
         {pr.subsidy ? <Row k="Customer's cost after subsidy" v={pr.total ? inr(pr.net) : "—"} strong /> : null}
         {pr.total ? <Row k="Per watt" v={`${inr(pr.perWp, { paise: true })}${pr.subsidy ? ` · after subsidy ${inr(pr.netPerWp, { paise: true })}` : ""}`} /> : null}
       </div>
+      <EmiToggle q={q} c={c} b={b} />
+    </div>
+  );
+}
+
+type Fin = { downPct: number; down: number; loan: number; charges: number; emis: { years: number; months: number; rate: number; emi: number }[] };
+
+/** Write EMI options in the quote or not, with the numbers it will print. */
+function EmiToggle({ q, c, b }: Pick<FormProps, "q" | "c" | "b">) {
+  const fin = c.finance as Fin;
+  const on = Boolean(q.finance.enabled);
+  return (
+    <div data-field="finance.enabled" className="rounded-lg border px-3 py-2">
+      <label className="flex items-center justify-between gap-3">
+        <span>
+          <span className="block text-sm">EMI options in the quote</span>
+          <span className="block text-[11px] text-muted-foreground">
+            {on ? `${fin.downPct}% down, rest in EMIs over ${fin.emis.map((e) => e.years).join(", ")} years` : "Off: the quote shows cash payment stages only"}
+          </span>
+        </span>
+        <Switch checked={on} onCheckedChange={(v) => b.set("finance.enabled", v)} aria-label="EMI options in the quote" />
+      </label>
+      {on && c.price.total > 0 ? (
+        <div className="tabular mt-2 space-y-0.5 border-t pt-2 text-xs">
+          <Row k={`Down payment (${fin.downPct}%)`} v={inr(fin.down)} />
+          <Row k="Loan" v={inr(fin.loan)} />
+          {fin.emis.map((e) => (
+            <Row key={e.years} k={`${e.years} years (${e.months} EMIs, ${e.rate}% flat)`} v={`${inr(e.emi)} / month`} strong />
+          ))}
+          {fin.charges ? <Row k="One-time loan charges" v={inr(fin.charges)} /> : null}
+          <p className="pt-1 text-[11px] text-muted-foreground">Rates, down payment and documents: More → Payment stages and EMI.</p>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -455,7 +488,7 @@ export function MoreSections({ open, onOpen, ...p }: FormProps & { open: string;
       <Sec id="design" title="Design and pages" summary={`${design} · ${pagesOn} pages`}>
         <PagesSection {...p} />
       </Sec>
-      <Sec id="payment" title="Payment stages and loan" summary={q.payment.milestones.map((m) => `${m.pct}%`).join(" · ") + (q.finance.enabled ? " · EMI shown" : "")}>
+      <Sec id="payment" title="Payment stages and EMI" summary={"Cash " + q.payment.milestones.map((m) => `${m.pct}%`).join(" · ") + (q.finance.enabled ? ` · EMI ${q.finance.plans.map((p) => `${p.years}`).join("/")} yr` : " · no EMI")}>
         <PaymentSection {...p} />
       </Sec>
       <Sec id="lines" title="Price lines and GST" summary={`${q.pricing.items.length} lines · GST ${c.price.gstRate.toFixed(1)}%`}>
@@ -530,11 +563,26 @@ function PaymentSection({ q, b }: FormProps) {
         warn={sum !== 100}
       />
       <TextF b={b} path="payment.note" label="Payment note" span />
-      <ToggleF b={b} path="finance.enabled" label="Show bank loan (EMI) options" />
+      <ToggleF b={b} path="finance.enabled" label="EMI options in the quote" hint="Down payment on the project cost, the rest in monthly EMIs" />
       {q.finance.enabled ? (
         <>
-          <NumF b={b} path="finance.downPaymentPct" label="Down payment" suffix="%" />
-          <NumF b={b} path="finance.rate" label="Interest" suffix="% / yr" />
+          <NumF b={b} path="finance.downPct" label="Down payment" suffix="% of cost" />
+          <div />
+          <RowsF
+            b={b}
+            path="finance.plans"
+            label="EMI options (flat interest, as on the finance company's calculator)"
+            cols={[
+              { key: "years", label: "Years", type: "number", width: "col-span-3" },
+              { key: "rate", label: "Flat interest % a year", type: "number", width: "col-span-3" },
+            ]}
+            blank={{ years: 4, rate: 9.09 }}
+            hint="Calculator rates: 2 yr 8.76 · 2.5 yr 8.8 · 3 yr 8.86 · 4 yr 9.09 · 5 yr 9.19 · 6 yr 9.69 · 7 yr 9.99"
+          />
+          <NumF b={b} path="finance.feePct" label="Processing fee" suffix="% of loan" step={0.05} />
+          <NumF b={b} path="finance.stampPct" label="Stamp duty (+18% GST)" suffix="% of loan" step={0.05} />
+          <LinesF b={b} path="finance.documents" label="Documents for the loan" />
+          <TextF b={b} path="finance.note" label="EMI note" span />
         </>
       ) : null}
     </Grid>

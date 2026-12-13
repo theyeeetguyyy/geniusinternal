@@ -6,7 +6,33 @@ import { sum } from "./util.js";
 
 const n = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 
-/** Standard EMI formula. */
+/**
+ * EMI options the way the finance company works them out: down payment on the
+ * project cost, flat interest on the loan (loan × rate% × years), EMI = (loan +
+ * interest) ÷ months. One-time charges: processing fee on the loan, and stamp
+ * duty on the loan plus 18% GST on it.
+ * @param {number} projectCost
+ * @param {{ downPct?: number, plans?: { years: number, rate: number }[], feePct?: number, stampPct?: number }} [f]
+ */
+export function financeOptions(projectCost, f = {}) {
+  const cost = Math.max(0, n(projectCost));
+  const downPct = Math.min(100, Math.max(0, n(f.downPct, 10)));
+  const down = Math.round((cost * downPct) / 100);
+  const loan = Math.max(0, cost - down);
+  const emis = (Array.isArray(f.plans) ? f.plans : [])
+    .map((p) => ({ years: n(p?.years), rate: n(p?.rate) }))
+    .filter((p) => p.years > 0)
+    .map((p) => {
+      const months = Math.round(p.years * 12);
+      const interest = (loan * p.rate * p.years) / 100;
+      return { years: p.years, months, rate: p.rate, emi: months ? Math.ceil((loan + interest) / months) : 0, interest, totalPaid: loan + interest };
+    });
+  const fee = Math.round((loan * n(f.feePct)) / 100);
+  const stamp = Math.round(((loan * n(f.stampPct)) / 100) * 1.18);
+  return { downPct, down, loan, emis, fee, stamp, charges: fee + stamp };
+}
+
+/** Standard EMI formula (reducing balance). */
 export function emi(principal, annualRatePct, months) {
   const r = n(annualRatePct) / 1200;
   if (principal <= 0 || months <= 0) return 0;
@@ -182,13 +208,7 @@ export function compute(q) {
   const milestones = (q.payment?.milestones || []).map((ms) => ({ ...ms, amount: (total * n(ms.pct)) / 100 }));
   const milestonePct = sum(milestones.map((ms) => n(ms.pct)));
   const f = q.finance || {};
-  const down = (total * n(f.downPaymentPct, 20)) / 100;
-  const loan = Math.max(0, total - down);
-  const emis = (f.tenures || []).map((months) => ({
-    months: n(months),
-    emi: emi(loan, f.rate, n(months)),
-    fee: (loan * n(f.processingFeePct)) / 100,
-  }));
+  const finance = financeOptions(total, f);
 
   /* ---------- tokens for copy strings ---------- */
   const r1 = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toString();
@@ -226,6 +246,6 @@ export function compute(q) {
     trees,
     milestones,
     milestonePct,
-    finance: { down, loan, emis },
+    finance,
   };
 }

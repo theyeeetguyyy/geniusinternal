@@ -43,6 +43,8 @@ export type PriceItem = { label: string; detail?: string; amount: number };
 export type Milestone = { label: string; detail?: string; pct: number };
 export type WarrantyRow = { label: string; years: number; by: string; self?: boolean };
 export type Step = { title: string; detail: string; days: string; owner: "us" | "you" | "discom" };
+/** One EMI option: loan period in years and the finance company's flat interest a year. */
+export type FinancePlan = { years: number; rate: number };
 /** Template price list: total price (with GST) for a plant size. Sizes in between are worked out. */
 export type PriceRow = { kw: number; price: number };
 
@@ -196,13 +198,32 @@ export const DEFAULT_QUOTE = {
     ] as Milestone[],
     note: "Pay by UPI, NEFT, RTGS or cheque in favour of Genius Solar Services.",
   },
+  /**
+   * EMI option, worked out like the finance company's calculator: the customer
+   * pays downPct of the project cost (price with GST), the rest is the loan.
+   * Interest is flat: loan × rate × years, so EMI = loan × (1 + rate × years) ÷ months.
+   * Processing fee and stamp duty (plus 18% GST on it) are one-time charges on the loan.
+   */
   finance: {
-    enabled: true,
-    downPaymentPct: 20,
-    rate: 9.5,
-    processingFeePct: 0,
-    tenures: [36, 60, 84],
-    note: "Indicative. The bank decides the final rate and approval. We help with the paperwork.",
+    enabled: false,
+    downPct: 10,
+    plans: [
+      { years: 2, rate: 8.76 },
+      { years: 3, rate: 8.86 },
+      { years: 5, rate: 9.19 },
+    ] as FinancePlan[],
+    feePct: 0.75,
+    stampPct: 0.25,
+    documents: [
+      "PAN card",
+      "Aadhaar card (address as on the light bill)",
+      "Latest light bill",
+      "Bank cheque photo",
+      "Mobile number linked to Aadhaar",
+      "DISCOM feasibility",
+      "Your live photo and a geo-tagged site photo",
+    ],
+    note: "Indicative EMI with flat interest. The finance company approves the loan and confirms the final EMI. We help with the paperwork.",
   },
   documents: [
     "Latest electricity bill",
@@ -340,6 +361,13 @@ export function mergeQuote<T>(base: T, over: unknown): T {
 export function resolveQuote(templateData: unknown, quoteData: unknown): QuoteData {
   const withTemplate = mergeQuote(DEFAULT_QUOTE, templateData ?? {});
   const q = mergeQuote(withTemplate, quoteData ?? {});
+  // Quotes saved before the EMI options were reworked (Dec 2026) carry the old
+  // finance block (20% down, reducing rate, 3/5/7 years). Keep only their
+  // on/off choice; every number comes from the new defaults.
+  const savedFin = (quoteData as { finance?: Record<string, unknown> } | null)?.finance;
+  if (savedFin && typeof savedFin === "object" && !("plans" in savedFin)) {
+    q.finance = { ...structuredClone(withTemplate.finance), enabled: savedFin.enabled === undefined ? withTemplate.finance.enabled : Boolean(savedFin.enabled) };
+  }
   // Pages: keep the saved order. A page added to the app later goes in after
   // the page it follows in PAGE_ORDER, switched on only if it is a core page.
   q.pages = q.pages.filter((p) => p.id in PAGE_LABELS);

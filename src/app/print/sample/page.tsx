@@ -8,11 +8,11 @@ import { SAMPLE_BANK, SAMPLE_COMPANY, SAMPLE_QUOTE } from "@/lib/quote/sample";
 
 export const metadata: Metadata = { title: "Sample proposal" };
 
-type SP = Promise<{ design?: string; all?: string; price?: string; structure?: string }>;
+type SP = Promise<{ design?: string; all?: string; price?: string; structure?: string; emi?: string }>;
 
 /**
  * Public design preview with a fictional customer: /print/sample?design=bold|clean|royal&all=1
- * Extra checks: &price=0 (price not filled in), &structure=low (low structure, no subsidy).
+ * Extra checks: &price=0 (price not filled in), &structure=low (low structure, no subsidy), &emi=1 (EMI options on).
  * Used to show the owner the designs and to screenshot-test the layout.
  */
 export default function SamplePage({ searchParams }: { searchParams: SP }) {
@@ -30,6 +30,7 @@ async function Sample({ searchParams }: { searchParams: SP }) {
   const design = (["bold", "clean", "royal"].includes(sp.design ?? "") ? sp.design : "bold") as Design;
   const data = structuredClone(SAMPLE_QUOTE);
   if (sp.all) data.pages = PAGE_ORDER.map((id) => ({ id, on: true }));
+  if (sp.emi === "1") data.finance.enabled = true;
   if (sp.price === "0") data.pricing.items = data.pricing.items.map((it) => ({ ...it, amount: 0 }));
   if (sp.structure === "low") {
     data.site.clearHeightFt = 2;
