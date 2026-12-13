@@ -11,6 +11,7 @@ import {
   Shuffle,
   UserCog,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -42,6 +43,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: "Operations",
     items: [
       { href: "/projects", label: "Projects", icon: HardHat, any: ["projects.view", "projects.manage"], key: "p" },
+      { href: "/service", label: "Service", icon: Wrench, any: ["service.view", "service.manage"], key: "v" },
       { href: "/inventory", label: "Inventory", icon: Package, any: ["inventory.view", "inventory.manage_products"], key: "i" },
       { href: "/accounts", label: "Accounts", icon: IndianRupee, any: ["accounts.view", "payments.record"], key: "a" },
     ],

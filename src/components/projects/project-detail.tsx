@@ -13,6 +13,7 @@ import { ProjectDialog, STATUS_LABEL, STATUS_TONE } from "@/components/projects/
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ToneBadge } from "@/components/badges";
 import { ProjectMaterial } from "@/components/projects/project-material";
+import { ProjectServiceButton } from "@/components/service/project-service-button";
 import { Timeline } from "@/components/leads/timeline";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ import { useAccess } from "@/lib/access";
 import { date, inr, phoneDisplay } from "@/lib/format";
 import { PAYMENT_MODES, useProject, useProjectStages, type Project } from "@/lib/queries/projects";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import type { TablesUpdate } from "@/lib/supabase/database.types";
 import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +78,7 @@ function Detail({ p }: { p: Project }) {
   const received = (payments.data ?? []).reduce((a, x) => a + Number(x.amount), 0);
   const due = Number(p.contract_value) - received;
 
-  async function update(patch: Partial<Project>) {
+  async function update(patch: TablesUpdate<"projects">) {
     const { error } = await supabaseBrowser().from("projects").update(patch).eq("id", p.id);
     if (error) return toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["projects"] });
@@ -159,6 +161,7 @@ function Detail({ p }: { p: Project }) {
                 </Link>
               </Button>
             ) : null}
+            <ProjectServiceButton p={p} />
             {canEdit ? (
               <>
                 <Button variant="outline" onClick={() => setEditOpen(true)}>
