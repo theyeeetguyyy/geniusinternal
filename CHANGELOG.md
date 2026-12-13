@@ -4,6 +4,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com), ver
 
 ## [Unreleased]
 
+### Added (session 6, 2026-12-13)
+- Service (new module, menu Operations → Service, G V): Due visits (late and coming up, grouped per plant, call / WhatsApp, mark done, skip with Undo), Plants (search, filters, CSV), plant page (details, warranties with end dates, free-service progress, every visit with done / skip / edit / undo, extra visits for AMC or complaints with a charge), Setup (technicians, panel and inverter brands, default plan). A project page has "Add to service" (filled from the project) or "Service" once added.
+- The old service tracker's data (75 plants, 750 visits, 17 done) imported into Genius OS.
+- Quotes: EMI options worked out like the finance company's calculator: 10% of the project cost down, the rest over 2, 3 and 5 years at flat 8.76%, 8.86% and 9.19% a year, with one-time loan charges and the documents list. A switch in the Price card decides whether the quote shows EMI at all (off for new quotes). The price page shows cash stages (20 / 70 / 10) and, when on, the three EMIs; the customer link shows the same.
+- Quote editor: warns when the price table's total gets squeezed off the price page.
+
+### Changed (session 6)
+- Saved quotes with the old loan block (20% down, 9.5% reducing, 3/5/7 years) now show the new EMI numbers; their on/off choice is kept.
+- DB tests no longer depend on a seeded item that was deleted in the app.
+
 ### Fixed (session 5)
 - Quotes: plant size (kWp) used 600 W per panel when the picked panel item had no "Watt" spec, even when its name said 630 W. Size is now panels × watt per panel, where the watt comes from the item's spec, else the number in its name or model ("ADANI 630 DCR"). Same for inverter kW ("HAVELLS INVERTER 3.3 KW").
 - Quote editor and new-quote form: "Watt per panel" sits next to "Number of panels" and can be typed; the line under it shows "8 × 630 W = 5.04 kWp". A warning shows when the picked item does not say its watt.

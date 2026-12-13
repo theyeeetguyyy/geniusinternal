@@ -44,6 +44,7 @@ Status: ✅ done · 🟡 in progress · ⬜ not started. Keep this in step with 
 - ⬜ AI side panel (Gemini) with business knowledge + safe data tools
 - ⬜ Weekly owner digest (email / in-app)
 - ⬜ Lead import (CSV / Excel), website lead API
-- ⬜ Service: AMC visits, complaints, warranty registry (serials)
+- ✅ Service: plants, free-visit schedule, AMC and complaint visits, due list, old tracker data imported (session 6)
+- ⬜ Service: warranty registry (serials), owner alert for late visits on Home
 - ⬜ Attendance with location, web push reminders
 - ⬜ Audit log viewer ("who changed what" for the owner), data export, backup automation

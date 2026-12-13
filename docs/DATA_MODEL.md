@@ -63,6 +63,14 @@ RPCs: `snapshot_quote`, `record_quote_view` (server only).
 | `documents` | files in storage, linked to lead / project / quote / employee |
 RPC: `convert_quote_to_project`.
 
+## Service (`1900`, `2000`)
+| Table / view | Purpose |
+|---|---|
+| `service_sites` | one row per installed plant we look after: customer, phone (not unique: one family can have two plants), install date, size, brands, warranties, free-visit plan (`visit_every_months`, `free_visits`), AMC contract, `active`, optional `project_id`, `legacy_id` (old tracker id) |
+| `service_visits` | `scheduled` free visits (numbered, made by the database from the plan) plus `amc` / `complaint` / `other` visits; status `pending` / `done` / `skipped`, done date, technician (text), notes, charge |
+| `service_sites_overview` | view (security invoker): each plant with its next visit and late / done / pending counts |
+Triggers: a new plant gets its schedule; changing install date or plan moves pending free visits and keeps done and skipped ones (`service_rebuild_schedule`). Lists (technicians, brands, default plan) live in `app_settings` key `service`, editable with `service.manage`.
+
 ## Reporting (`0600`)
 `team_performance(from, to)`, `activity_series(from, to)`, `pipeline_summary()`, `dashboard_kpis(from, to)`. Team-wide rows need `reports.view_team`.
 
@@ -76,6 +84,7 @@ RPC: `convert_quote_to_project`.
 | Quotes | `quotes.create` `quotes.view_all` `quotes.edit_all` `quotes.delete` `quotes.templates` |
 | Inventory | `inventory.view` (stock, sales, ledger) `inventory.manage_products` (items, categories, godowns) `inventory.view_costs` (cost prices, purchase rates) `inventory.adjust` (sales, corrections, transfers) `inventory.purchase` (purchases, suppliers) |
 | Projects | `projects.view` `projects.create` `projects.manage` |
+| Service | `service.view` `service.manage` (Manager and Operations get both, Accounts gets view) |
 | Accounts | `payments.record` `accounts.view` `accounts.manage` |
 | Team | `team.manage` `roles.manage` |
 | Admin | `settings.manage` `audit.view` |
