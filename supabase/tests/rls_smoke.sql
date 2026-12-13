@@ -117,7 +117,7 @@ end $$;
 -- ---------- as Owner ----------
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
 do $$
-declare v_lead uuid; v_q uuid; v_p uuid; v_code text; v_status text; n int;
+declare v_lead uuid; v_q uuid; v_p uuid; v_code text; v_status text; n int; v_item uuid;
 begin
   assert (select count(*) from public.leads where phone = '+919826011111') = 1, 'owner sees all leads';
   select id into v_lead from public.leads where phone = '+919826011111';
@@ -128,14 +128,13 @@ begin
   assert v_code ~ '^GSP/[0-9]{2}/[0-9]{3}$', 'project code, got ' || v_code;
   select status into v_status from public.leads where id = v_lead;
   assert v_status = 'won', 'lead won after conversion, got ' || v_status;
+  -- A fresh item, so the test does not depend on items the owner may have changed.
+  insert into public.products (name, unit) values ('Test panel 600', 'nos') returning id into v_item;
   insert into public.stock_movements (product_id, warehouse_id, qty, kind, unit_cost)
-  select p.id, w.id, 50, 'opening', 11000 from public.products p, public.warehouses w
-   where p.sku = 'ADN-TOPCON-600' and w.code = 'MAIN';
+  select v_item, w.id, 50, 'opening', 11000 from public.warehouses w where w.code = 'MAIN';
   insert into public.stock_movements (product_id, warehouse_id, qty, kind, project_id)
-  select p.id, w.id, 9, 'issue', v_p from public.products p, public.warehouses w
-   where p.sku = 'ADN-TOPCON-600' and w.code = 'MAIN';
-  assert (select s.qty from public.product_stock s join public.products p on p.id = s.product_id
-           where p.sku = 'ADN-TOPCON-600') = 41, 'stock 50 - 9 = 41';
+  select v_item, w.id, 9, 'issue', v_p from public.warehouses w where w.code = 'MAIN';
+  assert (select s.qty from public.product_stock s where s.product_id = v_item) = 41, 'stock 50 - 9 = 41';
   select count(*) into n from public.team_performance(public.ist_today(), public.ist_today())
    where user_id in ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000b2');
   assert n = 3, 'owner sees all test people, got ' || n;
@@ -211,6 +210,34 @@ begin
   raise notice 'PASS purchases: newest bill sets cost, last bought rate, date change';
 end $$;
 
+-- Service: a plant gets its free-visit schedule; done visits survive an install date change.
+do $$
+declare v_site uuid; v_first uuid;
+begin
+  insert into public.service_sites (customer_name, phone, install_date, kwp)
+  values ('Test Service Home', '98260 44444', '2026-01-31', 3) returning id into v_site;
+  assert (select phone from public.service_sites where id = v_site) = '+919826044444', 'service phone normalised';
+  assert (select count(*) from public.service_visits where site_id = v_site and kind = 'scheduled') = 10, '10 free visits made';
+  assert (select due_date from public.service_visits where site_id = v_site and visit_no = 1) = '2026-07-31', 'first visit 6 months on';
+  assert (select due_date from public.service_visits where site_id = v_site and visit_no = 2) = '2027-01-31', 'second visit 12 months on';
+  select id into v_first from public.service_visits where site_id = v_site and visit_no = 1;
+  update public.service_visits set status = 'done', technician = '  Test Tech ' where id = v_first;
+  assert (select done_date = public.ist_today() and technician = 'Test Tech' from public.service_visits where id = v_first), 'done date filled, technician trimmed';
+  update public.service_sites set install_date = '2026-03-01', free_visits = 4 where id = v_site;
+  assert (select due_date from public.service_visits where id = v_first) = '2026-07-31', 'done visit keeps its date';
+  assert (select due_date from public.service_visits where site_id = v_site and visit_no = 2) = '2027-03-01', 'pending visit moves';
+  assert (select count(*) from public.service_visits where site_id = v_site and kind = 'scheduled') = 4, 'extra pending visits removed';
+  insert into public.service_visits (site_id, kind, due_date, notes) values (v_site, 'complaint', '2026-12-01', 'Inverter error');
+  begin
+    insert into public.service_visits (site_id, kind, visit_no, due_date) values (v_site, 'complaint', 9, '2026-12-01');
+    assert false, 'extra visits have no visit number';
+  exception when check_violation then null;
+  end;
+  delete from public.service_sites where id = v_site;
+  assert (select count(*) from public.service_visits where site_id = v_site) = 0, 'visits go with the plant';
+  raise notice 'PASS service: schedule built, moved on date change, done visits kept';
+end $$;
+
 -- Supervisor (owner, no calls) adds a lead: it stays unassigned, then gets allotted to a caller.
 do $$
 declare v_id uuid; v_to uuid; n int;
@@ -232,7 +259,13 @@ begin
   -- (the pool lead may also land here on a tie, so look for this lead's notification only)
   assert (select count(*) from public.notifications where kind = 'lead' and title like '%Ramesh Verma%') = 1, 'assignment notification';
   assert (select count(*) from public.stock_docs where kind = 'purchase') = 0, 'purchase rates hidden from sales';
-  raise notice 'PASS reassignment: new owner sees lead and got notified; purchases hidden';
+  assert (select count(*) from public.service_sites) = 0, 'service plants hidden from sales';
+  begin
+    insert into public.service_sites (customer_name, install_date) values ('Not allowed', '2026-01-01');
+    assert false, 'sales must not add service plants';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'PASS reassignment: new owner sees lead and got notified; purchases and service hidden';
 end $$;
 
 -- anon gets nothing
